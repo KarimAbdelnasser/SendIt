@@ -1,4 +1,5 @@
 const { Server } = require('socket.io');
+const mongoose = require('mongoose');
 const Conversation = require('./models/Conversation');
 const Message = require('./models/Message');
 const User = require('./models/User');
@@ -68,8 +69,14 @@ function attach(server) {
 
     socket.on('typing', async (payload = {}) => {
       const conversationId = String(payload.conversationId || '');
-      const conv = conversations.find((c) => c._id.toString() === conversationId);
-      if (!conv) return;
+      if (!mongoose.isValidObjectId(conversationId)) return;
+      let conv = conversations.find((c) => c._id.toString() === conversationId);
+      if (!conv) {
+        // the socket connected before this conversation existed: look it up once
+        conv = await Conversation.findById(conversationId).select('_id members');
+        if (!conv || !conv.members.some((m) => m.user.toString() === userId)) return;
+        conversations.push(conv);
+      }
       for (const m of conv.members) {
         const memberId = m.user.toString();
         if (memberId === userId) continue;

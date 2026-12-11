@@ -615,7 +615,17 @@ el('new-chat').addEventListener('click', () => {
             const who = document.createElement('div');
             who.className = 'who';
             who.innerHTML = `<strong>${escapeHtml(u.displayName)}</strong><small>@${escapeHtml(u.username)}</small>`;
-            row.append(av, who);
+            const addBtn = document.createElement('button');
+            addBtn.className = 'ghost';
+            addBtn.type = 'button';
+            addBtn.textContent = 'Add to group';
+            addBtn.style.marginLeft = 'auto';
+            addBtn.onclick = (ev2) => {
+              ev2.stopPropagation();
+              chosen.set(u.id, u.displayName);
+              renderChips();
+            };
+            row.append(av, who, addBtn);
             row.onclick = async () => {
               if (chosen.size === 0) {
                 try {
