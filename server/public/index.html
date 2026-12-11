@@ -16,10 +16,7 @@
 <!-- AUTH -->
 <section id="auth" class="auth">
   <div class="auth-card">
-    <div class="brand">
-      <svg viewBox="0 0 32 32" class="brand-mark" aria-hidden="true"><path d="M3 17.5c5.6 0 8.4-4.3 13-9.5 3.2 5.8 6.5 9.5 13 9.5-4.3 2.6-8.6 3.4-13 3.4s-8.7-.8-13-3.4Z" fill="currentColor"/><path d="M8 24.5c4.6 1.3 11.4 1.3 16 0" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg>
-      <h1>SendIt</h1>
-    </div>
+    <div class="wordmark"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 17.5c5.6 0 8.4-4.3 13-9.5 3.2 5.8 6.5 9.5 13 9.5-4.3 2.6-8.6 3.4-13 3.4s-8.7-.8-13-3.4Z" fill="currentColor"/><path d="M8 24.5c4.6 1.3 11.4 1.3 16 0" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg><b>Send<b style="color:var(--azure)">It</b></b></div>
     <p class="tagline">Messages that actually arrive. Web and Android, one account.</p>
 
     <div class="tabs" role="tablist">
@@ -50,9 +47,9 @@
   <aside class="sidebar">
     <header class="sidebar-head">
       <button id="me-button" class="avatar-btn" title="Your profile"><span class="avatar" id="me-avatar"></span></button>
-      <div class="sidebar-title">SendIt</div>
+      <div class="wordmark"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 17.5c5.6 0 8.4-4.3 13-9.5 3.2 5.8 6.5 9.5 13 9.5-4.3 2.6-8.6 3.4-13 3.4s-8.7-.8-13-3.4Z" fill="currentColor"/><path d="M8 24.5c4.6 1.3 11.4 1.3 16 0" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg><b>Send<b style="color:var(--azure)">It</b></b></div>
       <div class="sidebar-actions">
-        <button id="new-chat" class="icon-btn" title="New message" aria-label="New message">+</button>
+        <button id="new-chat" class="icon-btn" title="New message" aria-label="New message"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
       </div>
     </header>
     <div class="sidebar-search">
@@ -65,23 +62,23 @@
   <main class="chat" id="chat">
     <div class="chat-placeholder" id="chat-placeholder">
       <div class="placeholder-inner">
-        <svg viewBox="0 0 32 32" class="placeholder-mark" aria-hidden="true"><path d="M3 17.5c5.6 0 8.4-4.3 13-9.5 3.2 5.8 6.5 9.5 13 9.5-4.3 2.6-8.6 3.4-13 3.4s-8.7-.8-13-3.4Z" fill="currentColor"/></svg>
-        <h2>Pick a conversation</h2>
-        <p>Or start a new one. Messages sync live with the Android app.</p>
+        <div class="placeholder-mark" style="margin:0 auto 6px"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 17.5c5.6 0 8.4-4.3 13-9.5 3.2 5.8 6.5 9.5 13 9.5-4.3 2.6-8.6 3.4-13 3.4s-8.7-.8-13-3.4Z" fill="currentColor"/><path d="M8 24.5c4.6 1.3 11.4 1.3 16 0" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg></div>
+        <h2>Nothing open yet</h2>
+        <p>Pick a conversation on the left, or start one. Everything you send here lands on the Android app in the same second.</p>
       </div>
     </div>
 
     <div class="chat-body" id="chat-body" hidden>
       <header class="chat-head">
-        <button class="icon-btn back" id="back" aria-label="Back">‹</button>
+        <button class="icon-btn back" id="back" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg></button>
         <span class="avatar" id="peer-avatar"></span>
         <div class="chat-head-text">
           <strong id="peer-name">—</strong>
           <span id="peer-sub" class="peer-sub"></span>
         </div>
         <div class="chat-head-actions">
-          <button id="chat-search-toggle" class="icon-btn" title="Search in conversation" aria-label="Search in conversation">⌕</button>
-          <button id="chat-info" class="icon-btn" title="Conversation info" aria-label="Conversation info">i</button>
+          <button id="chat-search-toggle" class="icon-btn" title="Search in conversation" aria-label="Search in conversation"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4-4"/></svg></button>
+          <button id="chat-info" class="icon-btn" title="Conversation info" aria-label="Conversation info"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><path d="M12 11v5M12 8h.01"/></svg></button>
         </div>
       </header>
 
@@ -96,10 +93,10 @@
       <div class="typing-row" id="typing-row" hidden></div>
 
       <form class="composer" id="composer">
-        <button type="button" id="attach" class="icon-btn" title="Send a photo" aria-label="Send a photo">📎</button>
+        <button type="button" id="attach" class="icon-btn" title="Send a photo" aria-label="Send a photo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 16l5-5 4 4 3-3 4 4"/><rect x="3" y="4" width="18" height="16" rx="3"/></svg></button>
         <input type="file" id="file-input" accept="image/*" hidden />
         <textarea id="message-input" rows="1" placeholder="Message" autocomplete="off"></textarea>
-        <button type="button" id="record" class="icon-btn" title="Record a voice message" aria-label="Record a voice message">🎙</button>
+        <button type="button" id="record" class="icon-btn" title="Record a voice message" aria-label="Record a voice message"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg></button>
         <button type="submit" class="send-btn" id="send" aria-label="Send">Send</button>
       </form>
       <div class="recording-bar" id="recording-bar" hidden>

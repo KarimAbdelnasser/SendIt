@@ -85,8 +85,8 @@ const shot = async (page, name) => {
   await A.click('#record');
   await A.waitForTimeout(2600);
   await A.click('#rec-stop');
-  await B.waitForSelector('.msg audio', { timeout: 20000 });
-  const audioSrc = await B.getAttribute('.msg audio', 'src');
+  await B.waitForSelector('.msg .voice', { timeout: 20000 });
+  const audioSrc = await B.getAttribute('.msg .voice audio', 'src');
   console.log('B received voice note, media src:', (audioSrc || '').split('?')[0]);
   await shot(B, '07-voice-note-mobile');
 

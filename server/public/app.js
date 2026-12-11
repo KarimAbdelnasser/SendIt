@@ -324,7 +324,7 @@ function renderHeader() {
   const typingSet = store.typing.get(conv.id);
   if (typingSet && typingSet.size) {
     const names = conv.members.filter((m) => typingSet.has(m.id)).map((m) => m.displayName);
-    sub.textContent = names.length ? `${names.join(', ')} typing…` : 'typing…';
+    sub.innerHTML = `<span class="typing-dots"><i></i><i></i><i></i></span>${escapeHtml(names.length ? names.join(', ') : 'Someone')} is typing`;
     sub.classList.add('typing');
     return;
   }
@@ -346,15 +346,29 @@ function mediaUrl(url) {
   return `${url}${url.includes('?') ? '&' : '?'}token=${encodeURIComponent(store.mediaToken)}`;
 }
 
+const TICK = '<svg viewBox="0 0 16 11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M1 6.5l3 3L10 2"/></svg>';
+const TICK_DOUBLE = '<svg viewBox="0 0 16 11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M1 6.5l3 3L10 2"/><path d="M6 9.5l1 .5L15 2"/></svg>';
+
 function ticksFor(msg) {
   const conv = activeConversation();
   if (!conv) return '';
   const others = conv.members.filter((m) => m.id !== store.me.id).map((m) => m.id);
   const readCount = msg.readBy.filter((id) => others.includes(id)).length;
   const deliveredCount = msg.deliveredTo.filter((id) => others.includes(id)).length;
-  if (readCount >= others.length && others.length) return '<span class="ticks read">✓✓</span>';
-  if (deliveredCount > 0) return '<span class="ticks">✓✓</span>';
-  return '<span class="ticks">✓</span>';
+  if (readCount >= others.length && others.length) return `<span class="ticks read" title="Read">${TICK_DOUBLE}</span>`;
+  if (deliveredCount > 0) return `<span class="ticks" title="Delivered">${TICK_DOUBLE}</span>`;
+  return `<span class="ticks" title="Sent">${TICK}</span>`;
+}
+
+function waveBars(seed, count) {
+  let out = '';
+  let h = Math.abs(seed) || 7;
+  for (let i = 0; i < count; i++) {
+    h = (h * 31 + 17) % 100;
+    const height = 5 + Math.round((h / 100) * 17);
+    out += `<i style="height:${height}px"></i>`;
+  }
+  return out;
 }
 
 function renderMessages() {
@@ -364,7 +378,14 @@ function renderMessages() {
   const msgs = store.messages.get(conv.id) || [];
   box.innerHTML = '';
   let lastDay = '';
-  for (const msg of msgs) {
+  for (let idx = 0; idx < msgs.length; idx++) {
+    const msg = msgs[idx];
+    const prev = msgs[idx - 1];
+    const next = msgs[idx + 1];
+    const sameAsPrev = prev && prev.type !== 'system' && prev.senderId === msg.senderId &&
+      new Date(msg.createdAt) - new Date(prev.createdAt) < 5 * 60 * 1000;
+    const sameAsNext = next && next.type !== 'system' && next.senderId === msg.senderId &&
+      new Date(next.createdAt) - new Date(msg.createdAt) < 5 * 60 * 1000;
     const day = new Date(msg.createdAt).toDateString();
     if (day !== lastDay) {
       const sep = document.createElement('div');
@@ -382,14 +403,22 @@ function renderMessages() {
     }
     const mine = msg.senderId === store.me.id;
     const d = document.createElement('div');
-    d.className = 'msg ' + (mine ? 'mine' : 'theirs');
+    d.className = 'msg ' + (mine ? 'mine' : 'theirs')
+      + (sameAsPrev ? ' grouped' : '')
+      + (!sameAsNext ? ' tail' : '');
     const sender = conv.members.find((m) => m.id === msg.senderId);
     let inner = '';
-    if (conv.type === 'group' && !mine) inner += `<div class="sender">${escapeHtml(sender ? sender.displayName : 'Unknown')}</div>`;
+    if (conv.type === 'group' && !mine && !sameAsPrev) inner += `<div class="sender">${escapeHtml(sender ? sender.displayName : 'Unknown')}</div>`;
     if (msg.type === 'image' && msg.media) {
       inner += `<img class="attachment" src="${mediaUrl(msg.media.url)}" alt="Photo" data-full="${mediaUrl(msg.media.url)}" />`;
     } else if (msg.type === 'voice' && msg.media) {
-      inner += `<div class="voice"><audio controls preload="metadata" src="${mediaUrl(msg.media.url)}"></audio><span style="font-size:11px;opacity:.75">${msg.media.durationMs ? Math.round(msg.media.durationMs / 1000) + 's' : 'voice'}</span></div>`;
+      const secs = Math.max(1, Math.round((msg.media.durationMs || 1000) / 1000));
+      inner += `<div class="voice" data-src="${mediaUrl(msg.media.url)}">
+        <button class="play" type="button" aria-label="Play voice message"><svg viewBox="0 0 12 12" fill="currentColor"><path d="M2 1l9 5-9 5z"/></svg></button>
+        <span class="wave">${waveBars(secs + msg.id.length, 26)}</span>
+        <span class="dur">0:${String(secs).padStart(2, '0')}</span>
+        <audio preload="none" src="${mediaUrl(msg.media.url)}"></audio>
+      </div>`;
     } else {
       inner += `<div class="body">${escapeHtml(msg.text)}</div>`;
     }
@@ -397,7 +426,16 @@ function renderMessages() {
     d.innerHTML = inner;
     d.addEventListener('click', (ev) => {
       const img = ev.target.closest('img.attachment');
-      if (img) openLightbox(img.dataset.full);
+      if (img) { openLightbox(img.dataset.full); return; }
+      const play = ev.target.closest('.voice .play');
+      if (play) {
+        const wrap = play.closest('.voice');
+        const audio = wrap.querySelector('audio');
+        document.querySelectorAll('.voice audio').forEach((a2) => { if (a2 !== audio) a2.pause(); });
+        if (audio.paused) { audio.play(); play.innerHTML = '<svg viewBox="0 0 12 12" fill="currentColor"><rect x="2" y="1" width="3" height="10"/><rect x="7" y="1" width="3" height="10"/></svg>'; }
+        else { audio.pause(); play.innerHTML = '<svg viewBox="0 0 12 12" fill="currentColor"><path d="M2 1l9 5-9 5z"/></svg>'; }
+        audio.onended = () => { play.innerHTML = '<svg viewBox="0 0 12 12" fill="currentColor"><path d="M2 1l9 5-9 5z"/></svg>'; };
+      }
     });
     box.appendChild(d);
   }
