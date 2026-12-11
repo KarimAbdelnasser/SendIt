@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#0f1115" />
+<title>SendIt</title>
+<link rel="manifest" href="/manifest.webmanifest" />
+<link rel="icon" href="/icon-192.png" sizes="192x192" />
+<link rel="apple-touch-icon" href="/icon-192.png" />
+<link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+<div id="toast" class="toast" hidden></div>
+
+<!-- AUTH -->
+<section id="auth" class="auth">
+  <div class="auth-card">
+    <div class="brand">
+      <svg viewBox="0 0 32 32" class="brand-mark" aria-hidden="true"><path d="M3 17.5c5.6 0 8.4-4.3 13-9.5 3.2 5.8 6.5 9.5 13 9.5-4.3 2.6-8.6 3.4-13 3.4s-8.7-.8-13-3.4Z" fill="currentColor"/><path d="M8 24.5c4.6 1.3 11.4 1.3 16 0" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg>
+      <h1>SendIt</h1>
+    </div>
+    <p class="tagline">Messages that actually arrive. Web and Android, one account.</p>
+
+    <div class="tabs" role="tablist">
+      <button class="tab active" data-tab="login" role="tab">Sign in</button>
+      <button class="tab" data-tab="register" role="tab">Create account</button>
+    </div>
+
+    <form id="login-form" class="form">
+      <label>Email or username<input name="identifier" autocomplete="username" required /></label>
+      <label>Password<input name="password" type="password" autocomplete="current-password" required /></label>
+      <button class="primary" type="submit">Sign in</button>
+      <p class="error" data-error hidden></p>
+    </form>
+
+    <form id="register-form" class="form" hidden>
+      <label>Name<input name="displayName" maxlength="40" required /></label>
+      <label>Username<input name="username" pattern="[a-zA-Z0-9_.]{3,24}" required /></label>
+      <label>Email<input name="email" type="email" required /></label>
+      <label>Password<input name="password" type="password" minlength="8" autocomplete="new-password" required /></label>
+      <button class="primary" type="submit">Create account</button>
+      <p class="error" data-error hidden></p>
+    </form>
+  </div>
+</section>
+
+<!-- APP -->
+<section id="app" class="app" hidden>
+  <aside class="sidebar">
+    <header class="sidebar-head">
+      <button id="me-button" class="avatar-btn" title="Your profile"><span class="avatar" id="me-avatar"></span></button>
+      <div class="sidebar-title">SendIt</div>
+      <div class="sidebar-actions">
+        <button id="new-chat" class="icon-btn" title="New message" aria-label="New message">+</button>
+      </div>
+    </header>
+    <div class="sidebar-search">
+      <input id="conversation-search" placeholder="Search conversations" />
+    </div>
+    <ul id="conversation-list" class="conversation-list"></ul>
+    <div id="conversation-empty" class="empty-hint" hidden>No conversations yet. Tap + to start one.</div>
+  </aside>
+
+  <main class="chat" id="chat">
+    <div class="chat-placeholder" id="chat-placeholder">
+      <div class="placeholder-inner">
+        <svg viewBox="0 0 32 32" class="placeholder-mark" aria-hidden="true"><path d="M3 17.5c5.6 0 8.4-4.3 13-9.5 3.2 5.8 6.5 9.5 13 9.5-4.3 2.6-8.6 3.4-13 3.4s-8.7-.8-13-3.4Z" fill="currentColor"/></svg>
+        <h2>Pick a conversation</h2>
+        <p>Or start a new one. Messages sync live with the Android app.</p>
+      </div>
+    </div>
+
+    <div class="chat-body" id="chat-body" hidden>
+      <header class="chat-head">
+        <button class="icon-btn back" id="back" aria-label="Back">‹</button>
+        <span class="avatar" id="peer-avatar"></span>
+        <div class="chat-head-text">
+          <strong id="peer-name">—</strong>
+          <span id="peer-sub" class="peer-sub"></span>
+        </div>
+        <div class="chat-head-actions">
+          <button id="chat-search-toggle" class="icon-btn" title="Search in conversation" aria-label="Search in conversation">⌕</button>
+          <button id="chat-info" class="icon-btn" title="Conversation info" aria-label="Conversation info">i</button>
+        </div>
+      </header>
+
+      <div class="chat-search" id="chat-search" hidden>
+        <input id="chat-search-input" placeholder="Search this conversation" />
+        <button id="chat-search-close" class="icon-btn" aria-label="Close search">×</button>
+      </div>
+      <div id="chat-search-results" class="chat-search-results" hidden></div>
+
+      <div class="messages" id="messages"></div>
+
+      <div class="typing-row" id="typing-row" hidden></div>
+
+      <form class="composer" id="composer">
+        <button type="button" id="attach" class="icon-btn" title="Send a photo" aria-label="Send a photo">📎</button>
+        <input type="file" id="file-input" accept="image/*" hidden />
+        <textarea id="message-input" rows="1" placeholder="Message" autocomplete="off"></textarea>
+        <button type="button" id="record" class="icon-btn" title="Record a voice message" aria-label="Record a voice message">🎙</button>
+        <button type="submit" class="send-btn" id="send" aria-label="Send">Send</button>
+      </form>
+      <div class="recording-bar" id="recording-bar" hidden>
+        <span class="rec-dot"></span>
+        <span id="rec-time">0:00</span>
+        <button type="button" id="rec-cancel" class="ghost">Cancel</button>
+        <button type="button" id="rec-stop" class="primary small">Send voice note</button>
+      </div>
+    </div>
+  </main>
+</section>
+
+<!-- NEW CHAT / GROUP / PROFILE MODALS -->
+<div class="modal" id="modal" hidden>
+  <div class="modal-card">
+    <header class="modal-head">
+      <h3 id="modal-title">New message</h3>
+      <button class="icon-btn" id="modal-close" aria-label="Close">×</button>
+    </header>
+    <div class="modal-body" id="modal-body"></div>
+  </div>
+</div>
+
+<script src="/app.js" type="module"></script>
+</body>
+</html>
