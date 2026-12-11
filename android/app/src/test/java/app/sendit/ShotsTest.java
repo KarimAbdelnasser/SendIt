@@ -1,0 +1,95 @@
+package app.sendit;
+
+import android.app.Activity;
+import android.content.Intent;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.view.View;
+
+import org.junit.Before;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.Robolectric;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.annotation.Config;
+import org.robolectric.annotation.GraphicsMode;
+import org.robolectric.android.controller.ActivityController;
+
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+
+import static org.junit.Assert.assertTrue;
+
+/** Renders every screen at phone size and writes PNGs, so the UI is looked at, not assumed. */
+@RunWith(RobolectricTestRunner.class)
+@Config(sdk = 34, qualifiers = "w411dp-h891dp-xxhdpi")
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+public class ShotsTest {
+
+    private static final int W = 1080;
+    private static final int H = 2340;
+
+    private String fixture(String name) {
+        try {
+            InputStream in = getClass().getClassLoader().getResourceAsStream("fixtures/" + name);
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            byte[] buf = new byte[8192];
+            int n;
+            while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+            in.close();
+            return new String(out.toByteArray(), "UTF-8");
+        } catch (Exception e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+    private void shoot(Activity activity, String name) throws Exception {
+        View root = activity.getWindow().getDecorView();
+        root.measure(View.MeasureSpec.makeMeasureSpec(W, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(H, View.MeasureSpec.EXACTLY));
+        root.layout(0, 0, W, H);
+        Bitmap bmp = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888);
+        root.draw(new Canvas(bmp));
+        File out = new File("/downloads/sendit-android-" + name + ".png");
+        FileOutputStream fos = new FileOutputStream(out);
+        bmp.compress(Bitmap.CompressFormat.PNG, 100, fos);
+        fos.close();
+        assertTrue("screenshot written", out.length() > 1000);
+    }
+
+    @Before
+    public void setUp() {
+        Api.setTransport((method, path, body) -> {
+            if (path.contains("/messages")) return fixture("messages.json");
+            if (path.startsWith("/api/conversations")) return fixture("conversations.json");
+            return "{}";
+        });
+    }
+
+    @Test
+    public void renderScreens() throws Exception {
+        Activity host = Robolectric.setupActivity(Activity.class);
+        new Session(host).clear();
+
+        ActivityController<LoginActivity> login = Robolectric.buildActivity(LoginActivity.class);
+        login.setup();
+        shoot(login.get(), "01-signin");
+        login.pause().stop().destroy();
+
+        new Session(host).save("test-token", "u1", "Amina Fouad", "amina");
+        ActivityController<ConversationsActivity> list = Robolectric.buildActivity(ConversationsActivity.class).setup();
+        Thread.sleep(400);
+        shoot(list.get(), "02-conversations");
+        list.pause().stop().destroy();
+
+        Intent intent = new Intent(host, ChatActivity.class);
+        intent.putExtra("conversationId", "c1");
+        intent.putExtra("title", "Basel Nabil");
+        ActivityController<ChatActivity> chat = Robolectric.buildActivity(ChatActivity.class, intent).setup();
+        Thread.sleep(400);
+        shoot(chat.get(), "03-chat");
+        chat.pause().stop().destroy();
+    }
+}

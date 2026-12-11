@@ -23,6 +23,12 @@ public final class Api {
     public static final String DEFAULT_BASE = "https://sendit.onrender.com";
     private static Api instance;
 
+    public interface Transport { String send(String method, String path, JSONObject body); }
+
+    private static Transport transport;
+
+    public static void setTransport(Transport t) { transport = t; }
+
     private final OkHttpClient http;
     private final Session session;
     private String base;
@@ -72,11 +78,19 @@ public final class Api {
     }
 
     private JSONObject post(String path, JSONObject json) throws IOException {
+        if (transport != null) {
+            try { return new JSONObject(transport.send("POST", path, json)); }
+            catch (JSONException e) { throw new IOException("bad fixture"); }
+        }
         RequestBody rb = RequestBody.create(json.toString(), MediaType.parse("application/json"));
         return body(http.newCall(req(path).post(rb).build()).execute());
     }
 
     private JSONObject get(String path) throws IOException {
+        if (transport != null) {
+            try { return new JSONObject(transport.send("GET", path, null)); }
+            catch (JSONException e) { throw new IOException("bad fixture"); }
+        }
         return body(http.newCall(req(path).get().build()).execute());
     }
 

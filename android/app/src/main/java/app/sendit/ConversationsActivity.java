@@ -78,6 +78,7 @@ public class ConversationsActivity extends AppCompatActivity {
     }
 
     private void render(JSONArray convs) {
+        if (isFinishing() || isDestroyed() || list == null) return;
         list.removeAllViews();
         empty.setVisibility(convs.length() == 0 ? View.VISIBLE : View.GONE);
         for (int i = 0; i < convs.length(); i++) {

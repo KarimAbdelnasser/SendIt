@@ -100,6 +100,7 @@ public class ChatActivity extends AppCompatActivity {
                 JSONObject res = Api.get(this).messages(conversationId, null);
                 JSONArray msgs = res.optJSONArray("messages");
                 runOnUiThread(() -> {
+                    if (isFinishing() || isDestroyed() || messages == null) return;
                     messages.removeAllViews();
                     if (msgs != null) for (int i = 0; i < msgs.length(); i++) addBubble(msgs.optJSONObject(i));
                     scroller.post(() -> scroller.fullScroll(ScrollView.FOCUS_DOWN));
