@@ -3,9 +3,22 @@ const crypto = require('crypto');
 
 const publicUrl = (process.env.PUBLIC_URL || '').replace(/\/$/, '');
 
+// The production database password is never stored in the repo or in a file:
+// it arrives as its own environment variable and the URI is assembled here.
+function mongoUriFromEnv() {
+  if (process.env.MONGODB_URI) return process.env.MONGODB_URI;
+  const host = process.env.MONGODB_HOST;
+  const user = process.env.MONGODB_USER;
+  const pass = process.env.MONGODB_PASS;
+  if (host && user && pass) {
+    return `mongodb+srv://${encodeURIComponent(user)}:${encodeURIComponent(pass)}@${host}/sendit?retryWrites=true&w=majority`;
+  }
+  return 'mongodb://127.0.0.1:27017/sendit';
+}
+
 module.exports = {
   port: parseInt(process.env.PORT || '8080', 10),
-  mongoUri: process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/sendit',
+  mongoUri: mongoUriFromEnv(),
   jwtSecret: process.env.JWT_SECRET || crypto.randomBytes(32).toString('hex'),
   publicUrl,
   tokenTtl: '30d',
