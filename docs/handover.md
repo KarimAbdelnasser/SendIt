@@ -46,6 +46,14 @@ is still in the repo underneath the rebuild.
   Firebase SDK in the client, and a service-account key on the server so the send path
   can call FCM HTTP v1. Until then the Android app shows a notification only while its
   socket is connected.
+
+  Two attempts to create the Firebase project through Karim's Google account both went
+  through the whole wizard (name, terms accepted, Google Analytics terms accepted, Create
+  project enabled) and then left no project behind: `console.firebase.google.com/project/...`
+  answers "The project does not exist or you do not have permission". That is worth
+  checking from his own browser before trying again, because it looks like an account or
+  organization restriction rather than a mistake in the wizard. The rest of the push work
+  is small once a project exists.
 - **The app is not uploaded to Google Play.** That needs the $25 developer account.
   Listing copy, privacy policy, icon, feature graphic and screenshots are ready in
   `docs/play-listing.md` and `assets/`.
