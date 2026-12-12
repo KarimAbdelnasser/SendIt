@@ -53,6 +53,9 @@ public class ChatActivity extends AppCompatActivity implements Realtime.Listener
     private TextView sendButton;
     private LinearLayout header;
     private LinearLayout composer;
+    private boolean sendExpanded = false;
+    private String groupNames = "";
+    private String peerLastSeen = "";
     private LinearLayout messages;
     private ScrollView scroller;
     private TextView subtitle;
@@ -190,6 +193,7 @@ public class ChatActivity extends AppCompatActivity implements Realtime.Listener
             public void beforeTextChanged(CharSequence s, int a, int b, int c) { }
             public void onTextChanged(CharSequence s, int a, int b, int c) {
                 long now = System.currentTimeMillis();
+                syncSend(true);
                 if (now - lastTypingSent > 1500 && s.length() > 0) {
                     lastTypingSent = now;
                     Realtime.get().typing(conversationId, true);
@@ -204,15 +208,17 @@ public class ChatActivity extends AppCompatActivity implements Realtime.Listener
         micButton.setOnClickListener(v -> toggleRecording());
         composer.addView(micButton);
 
-        sendButton = Ui.label(this, "Send", 14, Color.WHITE, true);
+        sendButton = Ui.label(this, "\u2191", 20, Color.WHITE, true);
         sendButton.setGravity(Gravity.CENTER);
-        sendButton.setBackground(Theme.gradient(this, 20));
-        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(Theme.dp(this, 72), Theme.dp(this, 42));
-        slp.leftMargin = Theme.dp(this, 4);
+        sendButton.setBackground(Theme.gradient(this, 23));
+        sendButton.setContentDescription("Send");
+        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(Theme.dp(this, 46), Theme.dp(this, 46));
+        slp.leftMargin = Theme.dp(this, 6);
         composer.addView(sendButton, slp);
         sendButton.setOnClickListener(v -> sendText());
 
         root.addView(composer);
+        syncSend(false);
         return root;
     }
 
@@ -228,7 +234,9 @@ public class ChatActivity extends AppCompatActivity implements Realtime.Listener
                     if (isFinishing() || isDestroyed()) return;
                     if (conv != null) {
                         JSONArray members = conv.optJSONArray("members");
-                        group = members != null && members.length() > 2;
+                        // A group of two is still a group: the server says which it is.
+                        group = "group".equals(conv.optString("type"))
+                                || (members != null && members.length() > 2);
                         if (members != null) {
                             java.util.List<String> names = new java.util.ArrayList<>();
                             boolean peerOnline = false;
@@ -243,10 +251,16 @@ public class ChatActivity extends AppCompatActivity implements Realtime.Listener
                                     peerOnline = m.optBoolean("online", false);
                                 }
                             }
+                            groupNames = android.text.TextUtils.join(", ", names);
+                            peerLastSeen = conv.optString("lastSeenAt", "");
+                            for (int i = 0; i < members.length(); i++) {
+                                JSONObject m = members.optJSONObject(i);
+                                if (m != null && m.optString("id").equals(peerId)) peerLastSeen = m.optString("lastSeenAt", peerLastSeen);
+                            }
                             if (group) {
-                                subtitle.setText(names.isEmpty() ? "Group" : android.text.TextUtils.join(", ", names));
+                                subtitle.setText(groupNames.isEmpty() ? "Group" : groupNames);
                             } else {
-                                subtitle.setText(peerOnline ? "Online" : "Offline");
+                                subtitle.setText(peerOnline ? "Online" : lastSeenLabel(peerLastSeen));
                             }
                         }
                     }
@@ -297,6 +311,16 @@ public class ChatActivity extends AppCompatActivity implements Realtime.Listener
             }
         }
         scroller.post(() -> scroller.fullScroll(ScrollView.FOCUS_DOWN));
+    }
+
+    private String lastSeenLabel(String iso) {
+        if (iso == null || iso.isEmpty()) return "Offline";
+        try {
+            Date d = parseDate(iso);
+            return "last seen " + new SimpleDateFormat("h:mm a", Locale.getDefault()).format(d);
+        } catch (Exception e) {
+            return "Offline";
+        }
     }
 
     private static Date parseDate(String iso) {
@@ -439,6 +463,31 @@ public class ChatActivity extends AppCompatActivity implements Realtime.Listener
 
     /* ------------------------------------------------------------- sending */
 
+    /** The web shows a 46px circle that grows into a labelled pill; native does the same. */
+    private void syncSend(boolean animate) {
+        if (sendButton == null || input == null) return;
+        boolean has = input.getText().toString().trim().length() > 0;
+        if (has == sendExpanded) return;
+        sendExpanded = has;
+        sendButton.setText(has ? "Send" : "\u2191");
+        sendButton.setTextSize(has ? 14 : 20);
+        int target = Theme.dp(this, has ? 78 : 46);
+        final android.view.ViewGroup.LayoutParams lp = sendButton.getLayoutParams();
+        if (!animate) {
+            lp.width = target;
+            sendButton.setLayoutParams(lp);
+            return;
+        }
+        android.animation.ValueAnimator va = android.animation.ValueAnimator.ofInt(lp.width, target);
+        va.setDuration(220);
+        va.setInterpolator(new android.view.animation.DecelerateInterpolator());
+        va.addUpdateListener(a -> {
+            lp.width = (int) a.getAnimatedValue();
+            sendButton.setLayoutParams(lp);
+        });
+        va.start();
+    }
+
     private void sendText() {
         final String text = input.getText().toString().trim();
         if (text.isEmpty()) return;
@@ -562,6 +611,10 @@ public class ChatActivity extends AppCompatActivity implements Realtime.Listener
 
     @Override
     public void onPresence(String userId, boolean online) {
+        if (group) {
+            if (subtitle != null) subtitle.setText(groupNames.isEmpty() ? "Group" : groupNames);
+            return;
+        }
         if (userId != null && userId.equals(peerId)) {
             runOnUiThread(() -> subtitle.setText(online ? "Online" : "Offline"));
         }

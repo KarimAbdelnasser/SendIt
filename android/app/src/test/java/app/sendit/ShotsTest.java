@@ -122,4 +122,35 @@ public class ShotsTest {
         messagesFixture = "messages-photo.json";
         openChat(host, "c1", "Basel Nabil", "05-photo");
     }
+
+    private <T extends View> T find(View root, Class<T> type) {
+        if (type.isInstance(root)) return type.cast(root);
+        if (root instanceof android.view.ViewGroup) {
+            android.view.ViewGroup g = (android.view.ViewGroup) root;
+            for (int i = 0; i < g.getChildCount(); i++) {
+                T hit = find(g.getChildAt(i), type);
+                if (hit != null) return hit;
+            }
+        }
+        return null;
+    }
+
+    /** A group of two is still a group: this is the case the device hit. */
+    @Test
+    public void groupOfTwo() throws Exception {
+        Intent intent = new Intent(org.robolectric.RuntimeEnvironment.getApplication(), ChatActivity.class);
+        intent.putExtra("conversationId", "c4");
+        intent.putExtra("title", "Coffee run");
+        messagesFixture = "messages-group.json";
+        ActivityController<ChatActivity> chat = Robolectric.buildActivity(ChatActivity.class, intent).setup();
+        Thread.sleep(400);
+        shoot(chat.get(), "06-group-of-two");
+        android.widget.EditText field = find(chat.get().getWindow().getDecorView(), android.widget.EditText.class);
+        if (field != null) {
+            field.setText("Typing turns the circle into a pill");
+            Thread.sleep(500);
+            shoot(chat.get(), "07-send-pill");
+        }
+        chat.pause().stop().destroy();
+    }
 }
