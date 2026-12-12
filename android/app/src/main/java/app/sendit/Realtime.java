@@ -41,7 +41,6 @@ public final class Realtime {
             opts.reconnection = true;
             opts.auth = new java.util.HashMap<>();
             opts.auth.put("token", token);
-            opts.transports = new String[]{"websocket"};
             socket = IO.socket(URI.create(baseUrl), opts);
             bind();
             socket.connect();

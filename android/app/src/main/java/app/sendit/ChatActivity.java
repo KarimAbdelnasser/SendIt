@@ -51,6 +51,8 @@ public class ChatActivity extends AppCompatActivity implements Realtime.Listener
     private boolean group;
     private final java.util.HashSet<String> seen = new java.util.HashSet<>();
     private TextView sendButton;
+    private LinearLayout header;
+    private LinearLayout composer;
     private LinearLayout messages;
     private ScrollView scroller;
     private TextView subtitle;
@@ -70,7 +72,10 @@ public class ChatActivity extends AppCompatActivity implements Realtime.Listener
         conversationId = getIntent().getStringExtra("conversationId");
         title = getIntent().getStringExtra("title");
         myId = new Session(this).userId();
-        setContentView(build());
+        Edge.go(this);
+        LinearLayout root = build();
+        setContentView(root);
+        Edge.pad(root, header, composer);
 
         pickImage = registerForActivityResult(new ActivityResultContracts.GetContent(), uri -> {
             if (uri != null) sendPhoto(uri);
@@ -107,7 +112,7 @@ public class ChatActivity extends AppCompatActivity implements Realtime.Listener
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(Theme.BG);
 
-        LinearLayout header = new LinearLayout(this);
+        header = new LinearLayout(this);
         header.setOrientation(LinearLayout.HORIZONTAL);
         header.setGravity(Gravity.CENTER_VERTICAL);
         header.setBackgroundColor(Theme.PANEL);
@@ -161,7 +166,7 @@ public class ChatActivity extends AppCompatActivity implements Realtime.Listener
         recordingBar.addView(stop);
         root.addView(recordingBar);
 
-        LinearLayout composer = new LinearLayout(this);
+        composer = new LinearLayout(this);
         composer.setOrientation(LinearLayout.HORIZONTAL);
         composer.setGravity(Gravity.CENTER_VERTICAL);
         composer.setBackgroundColor(Theme.PANEL);
@@ -225,14 +230,23 @@ public class ChatActivity extends AppCompatActivity implements Realtime.Listener
                         JSONArray members = conv.optJSONArray("members");
                         group = members != null && members.length() > 2;
                         if (members != null) {
+                            java.util.List<String> names = new java.util.ArrayList<>();
+                            boolean peerOnline = false;
+                            boolean peerTaken = false;
                             for (int i = 0; i < members.length(); i++) {
                                 JSONObject m = members.optJSONObject(i);
-                                if (m != null && !m.optString("id").equals(myId)) {
+                                if (m == null || m.optString("id").equals(myId)) continue;
+                                names.add(m.optString("displayName", "Someone"));
+                                if (!peerTaken) {
+                                    peerTaken = true;
                                     peerId = m.optString("id");
-                                    boolean online = m.optBoolean("online", false);
-                                    subtitle.setText(online ? "Online" : "Offline");
-                                    break;
+                                    peerOnline = m.optBoolean("online", false);
                                 }
+                            }
+                            if (group) {
+                                subtitle.setText(names.isEmpty() ? "Group" : android.text.TextUtils.join(", ", names));
+                            } else {
+                                subtitle.setText(peerOnline ? "Online" : "Offline");
                             }
                         }
                     }

@@ -12,13 +12,13 @@
     android:usesCleartextTraffic="true"
     android:allowBackup="false">
 
-    <activity android:name=".LoginActivity" android:exported="true">
+    <activity android:name=".LoginActivity" android:exported="true" android:windowSoftInputMode="adjustResize">
       <intent-filter>
         <action android:name="android.intent.action.MAIN" />
         <category android:name="android.intent.category.LAUNCHER" />
       </intent-filter>
     </activity>
-    <activity android:name=".ConversationsActivity" android:exported="false" />
-    <activity android:name=".ChatActivity" android:exported="false" />
+    <activity android:name=".ConversationsActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
+    <activity android:name=".ChatActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
   </application>
 </manifest>

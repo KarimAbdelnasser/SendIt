@@ -3,7 +3,10 @@ package app.sendit;
 import android.content.Intent;
 import android.os.Bundle;
 import android.text.InputType;
+import android.text.method.PasswordTransformationMethod;
 import android.view.Gravity;
+import android.view.View;
+import android.view.accessibility.AccessibilityNodeInfo;
 import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.EditText;
@@ -32,7 +35,14 @@ public class LoginActivity extends AppCompatActivity {
             finish();
             return;
         }
-        setContentView(build());
+        Edge.go(this);
+        show();
+    }
+
+    private void show() {
+        LinearLayout root = build();
+        setContentView(root);
+        Edge.padAll(root);
     }
 
     private EditText input(String hint, int inputType) {
@@ -69,7 +79,18 @@ public class LoginActivity extends AppCompatActivity {
         nameField = input("Your name", InputType.TYPE_TEXT_VARIATION_PERSON_NAME);
         emailField = input("Email", InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS);
         identifierField = input("Email or username", InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS);
-        passwordField = input("Password", InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        passwordField = input("Password", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        // A masked field must not hand its contents to anything reading the screen.
+        passwordField.setTransformationMethod(PasswordTransformationMethod.getInstance());
+        passwordField.setAccessibilityDelegate(new View.AccessibilityDelegate() {
+            @Override
+            public void onInitializeAccessibilityNodeInfo(View host, AccessibilityNodeInfo info) {
+                super.onInitializeAccessibilityNodeInfo(host, info);
+                info.setPassword(true);
+                info.setText("");
+                info.setContentDescription("Password");
+            }
+        });
 
         nameField.setVisibility(signUp ? android.view.View.VISIBLE : android.view.View.GONE);
         emailField.setVisibility(signUp ? android.view.View.VISIBLE : android.view.View.GONE);
@@ -93,7 +114,7 @@ public class LoginActivity extends AppCompatActivity {
         toggle.setPadding(0, Theme.dp(this, 18), 0, 0);
         toggle.setOnClickListener(v -> {
             signUp = !signUp;
-            setContentView(build());
+            show();
         });
         root.addView(toggle);
 

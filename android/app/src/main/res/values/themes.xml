@@ -3,5 +3,7 @@
     <item name="android:windowBackground">@color/sendit_bg</item>
     <item name="android:statusBarColor">@color/sendit_bg</item>
     <item name="android:navigationBarColor">@color/sendit_bg</item>
+    <item name="android:windowLightStatusBar">false</item>
+    <item name="android:windowLightNavigationBar">false</item>
   </style>
 </resources>
