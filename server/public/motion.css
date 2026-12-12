@@ -17,7 +17,7 @@
 .ripple {
   position: absolute; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%;
   background: radial-gradient(circle, rgba(255,255,255,.16), rgba(255,255,255,0) 70%);
-  pointer-events: none; transform: scale(0); animation: ripple-out 600ms cubic-bezier(.22,.61,.36,1) forwards;
+  pointer-events: none; transform: scale(0); animation: ripple-out var(--t-4) var(--ease-out) forwards;
 }
 @keyframes ripple-out { to { transform: scale(14); opacity: 0; } }
 
@@ -46,7 +46,7 @@
 .sk::after {
   content: ""; position: absolute; inset: 0; transform: translateX(-100%);
   background: linear-gradient(90deg, transparent, var(--skel-shine), transparent);
-  animation: shimmer 1.35s cubic-bezier(.4,0,.2,1) infinite;
+  animation: shimmer 1.35s var(--ease-out) infinite;
 }
 @keyframes shimmer { to { transform: translateX(100%); } }
 
@@ -57,9 +57,9 @@
 .sk-bubble.right .sk { background: var(--surface-2); }
 
 /* ------------------------------------------------------------ list details */
-.conv { transition: background var(--fast) var(--ease), transform 260ms cubic-bezier(.34,1.56,.64,1), box-shadow 260ms var(--ease); }
+.conv { transition: background var(--fast) var(--ease), transform var(--t-3) var(--ease-spring), box-shadow var(--t-3) var(--ease); }
 .conv:hover { transform: translateX(2px); box-shadow: var(--shadow-1); }
-.conv .avatar { transition: transform 320ms cubic-bezier(.34,1.56,.64,1), box-shadow 240ms var(--ease); }
+.conv .avatar { transition: transform var(--t-3) var(--ease-spring), box-shadow var(--t-2) var(--ease); }
 .conv:hover .avatar { transform: scale(1.05); box-shadow: 0 0 0 2px var(--accent); }
 .conv:active { transform: scale(.985); }
 .conv.active { transform: none; }
@@ -71,13 +71,13 @@
 }
 
 /* --------------------------------------------------------------- messages */
-.msg { transition: box-shadow 260ms var(--ease); }
-.msg .meta .ticks { transition: color 240ms var(--ease); }
+.msg { transition: box-shadow var(--t-3) var(--ease); }
+.msg .meta .ticks { transition: color var(--t-2) var(--ease); }
 .day-sep { transform-origin: center; }
 .day-sep::before, .day-sep::after { transform-origin: center; }
 
 /* voice: the wave plays when the note plays */
-.voice.playing .wave i { animation: wave-live 900ms ease-in-out infinite; }
+.voice.playing .wave i { animation: wave-live var(--t-4) ease-in-out infinite; }
 .voice.playing .play { background: var(--accent) !important; color: var(--accent-ink); }
 @keyframes wave-live {
   0%, 100% { transform: scaleY(.45); opacity: .55; }
@@ -86,7 +86,7 @@
 .wave i { transform-origin: center; display: inline-block; }
 
 /* ---------------------------------------------------------------- lightbox */
-.lightbox { backdrop-filter: blur(0px); transition: backdrop-filter 320ms var(--ease), background 320ms var(--ease); }
+.lightbox { backdrop-filter: blur(0px); transition: backdrop-filter var(--t-3) var(--ease), background var(--t-3) var(--ease); }
 .lightbox.ready { backdrop-filter: blur(14px); background: rgba(0,0,0,.86); }
 .lightbox img { cursor: zoom-out; }
 
@@ -95,13 +95,13 @@
 .composer .send-btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 0;
   min-width: 46px; height: 46px; padding: 0 16px; border-radius: 99px;
-  transition: width 420ms cubic-bezier(.34,1.56,.64,1), background 320ms var(--ease),
-    box-shadow 320ms var(--ease), transform 220ms cubic-bezier(.34,1.56,.64,1), color 240ms var(--ease);
+  transition: width var(--t-3) var(--ease-spring), background var(--t-3) var(--ease),
+    box-shadow var(--t-3) var(--ease), transform var(--t-2) var(--ease-spring), color var(--t-2) var(--ease);
   overflow: hidden; white-space: nowrap;
 }
 .composer .send-btn .send-label {
   max-width: 0; opacity: 0; transform: translateX(-6px); font-weight: 650; font-size: var(--fs-body);
-  transition: max-width 420ms cubic-bezier(.34,1.56,.64,1), opacity 240ms var(--ease), transform 320ms var(--ease);
+  transition: max-width var(--t-3) var(--ease-spring), opacity var(--t-2) var(--ease), transform var(--t-3) var(--ease);
 }
 .composer .send-btn .send-icon { width: 20px; height: 20px; }
 .composer.has-text .send-btn { pointer-events: auto; padding: 0 17px; gap: 7px; box-shadow: 0 10px 22px rgba(255,111,60,.3); }
@@ -111,10 +111,10 @@
   min-width: 46px; width: 46px; padding: 0; opacity: 1; transform: none; pointer-events: auto;
 }
 .composer.is-empty .send-btn .send-icon { opacity: 1; }
-.composer #record { transition: width 360ms cubic-bezier(.34,1.56,.64,1), opacity 240ms var(--ease), transform 360ms cubic-bezier(.34,1.56,.64,1), margin 360ms var(--ease); }
+.composer #record { transition: width var(--t-3) var(--ease-spring), opacity var(--t-2) var(--ease), transform var(--t-3) var(--ease-spring), margin var(--t-3) var(--ease); }
 .composer.has-text #record { width: 0; padding: 0; opacity: 0; transform: scale(.4); margin-left: -8px; pointer-events: none; overflow: hidden; }
 .composer.focused textarea { box-shadow: none; }
-.composer textarea { transition: height 320ms cubic-bezier(.22,.61,.36,1), border-color var(--fast) var(--ease), background var(--fast) var(--ease), box-shadow 280ms var(--ease); }
+.composer textarea { transition: height var(--t-3) var(--ease-out), border-color var(--fast) var(--ease), background var(--fast) var(--ease), box-shadow var(--t-3) var(--ease); }
 
 .send-spark {
   position: fixed; width: 46px; height: 46px; border-radius: 50%; pointer-events: none; z-index: 90;
@@ -143,7 +143,7 @@
   border-radius: 99px; border: 1px solid var(--line); background: var(--surface);
   color: var(--ink); font-size: var(--fs-small); font-weight: 600; cursor: pointer;
   backdrop-filter: blur(10px); box-shadow: var(--shadow-2);
-  opacity: 0; pointer-events: none; transition: opacity 220ms var(--ease), transform 320ms cubic-bezier(.34,1.56,.64,1);
+  opacity: 0; pointer-events: none; transition: opacity var(--t-2) var(--ease), transform var(--t-3) var(--ease-spring);
   z-index: 5;
 }
 .jump-pill.show { opacity: 1; pointer-events: auto; transform: translate(-50%, 0); }
@@ -151,7 +151,7 @@
 .jump-pill:hover { border-color: var(--accent); }
 
 /* ------------------------------------------------------------------ sheets */
-.modal { transition: background 220ms var(--ease); }
+.modal { transition: background var(--t-2) var(--ease); }
 @media (max-width: 720px) {
   .modal { align-items: flex-end; padding: 0; }
   .modal-card {
@@ -169,19 +169,19 @@
 }
 
 /* --------------------------------------------------------------- polish bits */
-.chat-head { transition: box-shadow 300ms var(--ease); }
-.chat-head .avatar { transition: box-shadow 300ms var(--ease); }
-.icon-btn { transition: background var(--fast) var(--ease), color var(--fast) var(--ease), transform 220ms cubic-bezier(.34,1.56,.64,1); }
+.chat-head { transition: box-shadow var(--t-3) var(--ease); }
+.chat-head .avatar { transition: box-shadow var(--t-3) var(--ease); }
+.icon-btn { transition: background var(--fast) var(--ease), color var(--fast) var(--ease), transform var(--t-2) var(--ease-spring); }
 .icon-btn:hover { transform: translateY(-1px); }
 .icon-btn:active { transform: scale(.92); }
-.primary { transition: transform 220ms cubic-bezier(.34,1.56,.64,1), filter var(--fast) var(--ease), box-shadow 260ms var(--ease); }
+.primary { transition: transform var(--t-2) var(--ease-spring), filter var(--fast) var(--ease), box-shadow var(--t-3) var(--ease); }
 .primary:hover { filter: brightness(1.07); }
 .primary:active { transform: scale(.97); }
 .empty-hint { position: relative; }
 .chat-placeholder .placeholder-mark { transform-origin: center; }
-.person { transition: background var(--fast) var(--ease), transform 260ms cubic-bezier(.34,1.56,.64,1); }
+.person { transition: background var(--fast) var(--ease), transform var(--t-3) var(--ease-spring); }
 .person:hover { transform: translateX(3px); }
-.typing-dots i { animation: blink-spring 1.15s cubic-bezier(.34,1.56,.64,1) infinite; }
+.typing-dots i { animation: blink-spring 1.15s var(--ease-spring) infinite; }
 @keyframes blink-spring {
   0%, 70%, 100% { opacity: .3; transform: translateY(0) scale(1); }
   35% { opacity: 1; transform: translateY(-4px) scale(1.15); }

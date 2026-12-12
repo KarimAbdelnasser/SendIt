@@ -55,10 +55,17 @@
   --r-md: 16px;
   --r-lg: 18px;
   --r-xl: 26px;
-  --ease: cubic-bezier(.22, .61, .36, 1);
-  --fast: 140ms;
-  --med: 220ms;
-  --slow: 340ms;
+  /* one rhythm: four durations, two eases, nothing else */
+  --ease-out: cubic-bezier(.22, .61, .36, 1);
+  --ease-spring: cubic-bezier(.34, 1.56, .64, 1);
+  --t-1: 140ms;   /* colour, background, border */
+  --t-2: 220ms;   /* the default: transforms, opacity */
+  --t-3: 320ms;   /* entrances, the send morph, sheets */
+  --t-4: 640ms;   /* one-off reveals */
+  --ease: var(--ease-out);
+  --fast: var(--t-1);
+  --med: var(--t-2);
+  --slow: var(--t-3);
   --shadow-1: 0 1px 2px rgba(0, 0, 0, .5);
   --shadow-2: 0 26px 60px rgba(0, 0, 0, .72);
   --shadow-3: 0 10px 30px rgba(0, 0, 0, .45);
@@ -120,10 +127,10 @@ button:focus-visible, a:focus-visible, [tabindex]:focus-visible { outline: 2px s
 }
 .auth-hero::after {
   content: ""; position: absolute; right: -150px; bottom: -190px; width: 440px; height: 440px;
-  border-radius: 50%; background: var(--accent); opacity: .14; pointer-events: none;
-  filter: blur(6px);
+  border-radius: 50%; pointer-events: none;
+  background: radial-gradient(circle, rgba(255, 111, 60, .22), rgba(255, 111, 60, 0) 68%);
   transform: translate(var(--px, 0px), var(--py, 0px));
-  transition: transform 600ms cubic-bezier(.22, .61, .36, 1);
+  transition: transform var(--t-4) var(--ease-out);
 }
 .auth-hero::before {
   content: ""; position: absolute; inset: 0; pointer-events: none;
@@ -183,7 +190,7 @@ button:focus-visible, a:focus-visible, [tabindex]:focus-visible { outline: 2px s
 .primary {
   background: var(--accent); border: 0; color: var(--accent-ink); font-weight: 650; padding: 13px;
   border-radius: var(--r-sm); letter-spacing: -0.01em;
-  transition: transform var(--fast) var(--ease), filter var(--fast) var(--ease), box-shadow 240ms var(--ease);
+  transition: transform var(--fast) var(--ease), filter var(--fast) var(--ease), box-shadow var(--t-2) var(--ease);
   box-shadow: 0 8px 22px rgba(255, 111, 60, .22);
 }
 .primary:hover { filter: brightness(1.07); box-shadow: 0 12px 28px rgba(255, 111, 60, .3); }
@@ -301,7 +308,7 @@ button:focus-visible, a:focus-visible, [tabindex]:focus-visible { outline: 2px s
   display: flex; align-items: center; gap: 12px;
   margin: 10px 10px 0; padding: 10px 12px;
   border: 1px solid var(--line); border-radius: 20px;
-  background: rgba(21, 21, 26, .72); backdrop-filter: blur(20px) saturate(140%);
+  background: rgba(21, 21, 26, .88); backdrop-filter: blur(12px);
   position: relative; z-index: 2;
 }
 .chat-head .avatar { width: 42px; height: 42px; font-size: 14px; border-radius: 14px; }
@@ -388,14 +395,14 @@ button:focus-visible, a:focus-visible, [tabindex]:focus-visible { outline: 2px s
   flex: 1; display: flex; align-items: flex-end; gap: 2px; min-width: 0;
   background: var(--surface-2); border: 1px solid transparent; border-radius: 26px;
   padding: 5px 6px 5px 8px; box-shadow: var(--shadow-3);
-  transition: border-color var(--fast) var(--ease), background var(--fast) var(--ease), box-shadow 280ms var(--ease);
+  transition: border-color var(--fast) var(--ease), background var(--fast) var(--ease), box-shadow var(--t-3) var(--ease);
 }
 .composer-field .icon-btn { flex: none; color: var(--ink-2); }
 .composer-field .icon-btn:hover { color: var(--ink); background: rgba(255, 255, 255, .07); }
 .composer textarea {
   flex: 1; resize: none; max-height: 150px; background: transparent; border: 0;
   padding: 9px 6px; font-size: 16px; line-height: 1.4; color: var(--ink); min-width: 0;
-  transition: height 320ms cubic-bezier(.22, .61, .36, 1);
+  transition: height var(--t-3) var(--ease-out);
 }
 .composer textarea::placeholder { color: var(--muted); }
 .composer.focused .composer-field { border-color: var(--accent); box-shadow: var(--glow); }
@@ -407,8 +414,8 @@ button:focus-visible, a:focus-visible, [tabindex]:focus-visible { outline: 2px s
 
 /* ------------------------------------------------------------- modal/toast */
 .modal {
-  position: fixed; inset: 0; background: rgba(6, 6, 8, .62); backdrop-filter: blur(10px) saturate(120%);
-  display: grid; place-items: center; padding: 20px; z-index: 40; animation: fade var(--fast) var(--ease) both;
+  position: fixed; inset: 0; background: rgba(4, 4, 6, .68);
+  display: grid; place-items: center; padding: 20px; z-index: 40; animation: fade var(--t-1) var(--ease-out) both;
 }
 .modal-card {
   width: 100%; max-width: 440px; background: var(--surface); border: 1px solid var(--line);
@@ -427,7 +434,7 @@ button:focus-visible, a:focus-visible, [tabindex]:focus-visible { outline: 2px s
   display: inline-flex; align-items: center; gap: 8px; padding: 10px 14px; border-radius: 99px;
   border: 1px solid var(--line); background: var(--surface-2); color: var(--ink);
   font: inherit; font-size: var(--fs-small); font-weight: 550; cursor: pointer;
-  transition: transform var(--fast) var(--spring, cubic-bezier(.34, 1.56, .64, 1)), border-color var(--fast) var(--ease);
+  transition: transform var(--fast) var(--spring, var(--ease-spring)), border-color var(--fast) var(--ease);
 }
 .photo-pick:hover { border-color: var(--accent); }
 .photo-pick:active { transform: scale(.96); }
@@ -483,20 +490,20 @@ button:focus-visible, a:focus-visible, [tabindex]:focus-visible { outline: 2px s
 /* ------------------------------------------------------------- surface grain */
 body::after {
   content: ""; position: fixed; inset: 0; z-index: 999; pointer-events: none;
-  opacity: .05; mix-blend-mode: screen;
+  opacity: .035;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.82' numOctaves='3'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
 /* ------------------------------------------------------- header that condenses */
-.chat-head { transition: padding 260ms var(--ease), box-shadow 260ms var(--ease), border-color 260ms var(--ease), background 260ms var(--ease); }
-.chat-head .avatar { transition: width 260ms var(--ease), height 260ms var(--ease), font-size 260ms var(--ease), border-radius 260ms var(--ease); }
-.chat-head-text strong { transition: font-size 260ms var(--ease), letter-spacing 260ms var(--ease); }
-.chat-head-text { transition: gap 260ms var(--ease); }
-.peer-sub { transition: max-height 260ms var(--ease), opacity 200ms var(--ease); max-height: 18px; overflow: hidden; }
-.chat-head.condensed { padding-top: 7px; padding-bottom: 7px; box-shadow: 0 12px 26px rgba(0, 0, 0, .4); }
-.chat-head.condensed .avatar { width: 32px; height: 32px; font-size: 11px; border-radius: 11px; }
-.chat-head.condensed .chat-head-text strong { font-size: 15px; letter-spacing: -0.02em; }
-.chat-head.condensed .peer-sub { max-height: 0; opacity: 0; }
+.chat-head { transition: padding var(--t-3) var(--ease), box-shadow var(--t-3) var(--ease), border-color var(--t-3) var(--ease), background var(--t-3) var(--ease); }
+.chat-head .avatar { transform-origin: left center; transition: transform var(--t-3) var(--ease-out); }
+.chat-head-text strong { transform-origin: left center; transition: transform var(--t-3) var(--ease-out); }
+.peer-sub { transition: opacity var(--t-2) var(--ease-out), transform var(--t-3) var(--ease-out); }
+.chat-head { transition: box-shadow var(--t-3) var(--ease-out), background var(--t-3) var(--ease-out); }
+.chat-head.condensed { box-shadow: 0 12px 26px rgba(0, 0, 0, .4); }
+.chat-head.condensed .avatar { transform: scale(.76); }
+.chat-head.condensed .chat-head-text strong { transform: scale(.92); }
+.chat-head.condensed .peer-sub { opacity: 0; transform: translateY(-4px); }
 
 /* --------------------------------------------------- pointer light on the send */
 .send-btn { position: relative; overflow: hidden; }
@@ -504,15 +511,15 @@ body::after {
   content: ""; position: absolute; inset: -40%; pointer-events: none; opacity: 0;
   background: radial-gradient(closest-side, rgba(255, 255, 255, .38), rgba(255, 255, 255, 0) 70%);
   transform: translate(calc(var(--mx, 50%) - 50%), calc(var(--my, 50%) - 50%));
-  transition: opacity 220ms var(--ease);
+  transition: opacity var(--t-2) var(--ease);
 }
 .composer:not(.is-empty) .send-btn:hover::after { opacity: 1; }
 
 /* ------------------------------------------------------- auth, on the way in */
-.hero-copy h1 { animation: hero-mask 900ms cubic-bezier(.22, .61, .36, 1) both; }
-.hero-copy p { animation: hero-rise 800ms cubic-bezier(.22, .61, .36, 1) 180ms both; }
-.hero-points li { animation: hero-rise 700ms cubic-bezier(.22, .61, .36, 1) both; }
-.hero-points li:nth-child(1) { animation-delay: 260ms; }
+.hero-copy h1 { animation: hero-mask var(--t-4) var(--ease-out) both; }
+.hero-copy p { animation: hero-rise 800ms var(--ease-out) 180ms both; }
+.hero-points li { animation: hero-rise var(--t-4) var(--ease-out) both; }
+.hero-points li:nth-child(1) { animation-delay: var(--t-3); }
 .hero-points li:nth-child(2) { animation-delay: 330ms; }
 .hero-points li:nth-child(3) { animation-delay: 400ms; }
 @keyframes hero-mask {
