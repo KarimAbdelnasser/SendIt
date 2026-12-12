@@ -1,58 +1,78 @@
-# Send It App
+# SendIt
 
-This is a backend application built with Node.js that enables real-time chat functionality. It allows users to communicate with each other instantly, providing a seamless chatting experience.
+Real-time messaging on the web and on Android, on one backend.
 
-## Description
+- **Web:** https://sendit-u1c7.onrender.com
+- **Android:** [SendIt-2.0.apk](https://github.com/KarimAbdelnasser/SendIt/releases/download/v2.0/SendIt-2.0.apk)
 
-The Realtime Chat Application leverages the power of Node.js to deliver a reliable and efficient chat system. It utilizes websockets and event-driven architecture to enable real-time communication between users. This application is suitable for various use cases, such as team collaboration, customer support, or any scenario that requires instant messaging capabilities.
+The 2023 version of this project was a Socket.IO room demo: users lived in a JavaScript
+array, messages were broadcast and never stored, and identity was a name typed into the
+query string. This is the rebuild: accounts, stored conversations, delivery and read
+state, media, and two clients against the same API.
 
-### Live on Render: [Send It](https://todo-vpw3.onrender.com)
+## What it does
 
-## Getting Started
+- Email and password accounts with hashed passwords and JWT sessions; profile, avatar, password change, account deletion.
+- One-to-one and group conversations, member management, rename, leave.
+- Text, photo and voice-note messages. Media lives in MongoDB GridFS, so it survives restarts on a host with no disk.
+- Typing indicators, online and last-seen presence, unread counts.
+- Per-message sent / delivered / read state. Anything sent while a recipient was offline is marked delivered when their socket reconnects.
+- Day separators, message grouping, in-conversation search, people search by name, username or email.
+- Web push notifications over VAPID. The Android client notifies while connected.
 
-To run the project locally, follow these steps:
+## Architecture
 
-1. Clone the repository:
+```
+server/                  Node 22, Express, Socket.IO, MongoDB (Mongoose)
+  src/models/            User, Conversation, Message
+  src/routes/            auth, users, conversations, messages, media, push
+  src/realtime.js        socket auth, presence, typing, receipts, fan-out
+  public/                web client, no build step
+android/                 native Android client, Java, minSdk 24
+  app/src/main/java/app/sendit/
+    Api.java             the whole HTTP surface
+    Realtime.java        Socket.IO client
+    ChatActivity.java    messages, grouping, photo and voice capture
+  app/src/test/java/app/sendit/ShotsTest.java   renders every screen to a PNG with no device
+```
 
-    ```bash
-    git clone https://github.com/KarimAbdelnasser/sendIt.git
-    ```
+The database URI is assembled at runtime from `MONGODB_HOST`, `MONGODB_USER` and
+`MONGODB_PASS`, so no credential ever exists as one string in the repo.
 
-2. Install dependencies:
+### Environment
 
-    ```bash
-    cd sendIt
-    npm install
-    ```
+| Variable | Purpose |
+| --- | --- |
+| `MONGODB_HOST` / `MONGODB_USER` / `MONGODB_PASS` | database connection, or set `MONGODB_URI` instead |
+| `JWT_SECRET` | session signing key |
+| `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` / `VAPID_SUBJECT` | web push; without them push is simply off |
+| `PORT` | defaults to 8080 |
 
-3. Configure environment variables:
+### Run it locally
 
-Create a .env file in the project root directory and add the following environment variables:
+```bash
+cd server
+npm install
+MONGODB_URI=mongodb://127.0.0.1:27017/sendit npm start
+# web client on http://localhost:8080
+```
 
-    PORT= # Port number for the server
+### Tests
 
--   Make sure to provide the appropriate values for each environment variable.
+```bash
+cd server
+node smoke.js        # API end to end against an in-memory MongoDB
+node verify-web.js   # two browsers: text, photo, voice note, typing, receipts, screenshots
+node verify-live.js  # the same against the deployed site, then a reload to prove persistence
+cd ../android
+./gradlew :app:testDebugUnitTest   # renders the app screens to PNGs
+```
 
-5.  Start the server:
+## Deployment
 
-    ```bash
-    npm start
-    ```
+`render.yaml` describes the web service: Node, free plan, `server/` as the root. Because
+the service is created from the public repository URL, a push to `main` does not
+auto-deploy; trigger a deploy from the Render dashboard.
 
--   The server will start running on the specified port, and you can access the application at
-    ```bash
-    http://localhost:{port}.
-    ```
-
-## Prerequisites
-
-Before running the project, ensure you have the following:
-
--   Node.js installed (version 14 or above)
-
-## Scripts
-
-The following scripts are available in the project:
-
--   npm start: Runs the built server code using Node.js.
--   npm run dev: Runs the server in development mode using Nodemon, which automatically restarts the server on file changes.
+The free instance sleeps after 15 minutes without traffic and can take up to a minute to
+wake, so the first request of the day is slow.
