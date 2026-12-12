@@ -21,12 +21,23 @@ function initials(name) {
 function avatarStyle(url) {
   return url ? { backgroundImage: `url("${url}${url.includes('?') ? '&' : '?'}token=${encodeURIComponent(store.mediaToken)}")` } : {};
 }
+const AVATAR_TINTS = ['#D9F84F', '#BFD9FF', '#FFCDB8', '#D6C6FF', '#BDEBD2', '#FFE49B'];
+function tintFor(name) {
+  const s = String(name || '?');
+  let h = 0;
+  for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 9973;
+  return AVATAR_TINTS[h % AVATAR_TINTS.length];
+}
 function applyAvatar(node, url, name) {
   node.style.backgroundImage = '';
   node.textContent = '';
   if (url) {
+    node.style.background = '';
+    node.style.color = '';
     Object.assign(node.style, avatarStyle(url));
   } else {
+    node.style.background = tintFor(name);
+    node.style.color = '#14140F';
     node.textContent = initials(name);
   }
 }
@@ -345,7 +356,8 @@ function renderHeader() {
   }
   sub.classList.remove('typing');
   if (conv.type === 'group') {
-    sub.textContent = conv.members.map((m) => m.displayName).join(', ');
+    const others = conv.members.filter((m) => m.id !== store.me.id).map((m) => m.displayName);
+    sub.textContent = others.length ? others.join(', ') : conv.members.map((m) => m.displayName).join(', ');
   } else {
     const other = conv.members.find((m) => m.id === conv.otherUserId);
     sub.textContent = other && other.online ? 'Online' : lastSeenLabel(other && other.lastSeenAt);
@@ -735,7 +747,7 @@ el('me-button').addEventListener('click', () => {
         <button class="ghost" id="enable-notifications" type="button">Enable notifications</button>
         <button class="ghost" id="change-password" type="button">Change password</button>
         <button class="ghost" id="sign-out" type="button">Sign out</button>
-        <button class="ghost" id="delete-account" type="button" style="color:var(--danger);border-color:var(--danger)">Delete my account</button>
+        <button class="ghost danger" id="delete-account" type="button">Delete my account</button>
       </div>`;
     applyAvatar(el('profile-avatar'), store.me.avatarUrl, store.me.displayName);
     el('profile-photo').addEventListener('change', async (ev) => {

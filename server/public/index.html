@@ -3,8 +3,11 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<meta name="theme-color" content="#0f1115" />
+<meta name="theme-color" content="#F2F1EB" />
 <title>SendIt</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" />
 <link rel="manifest" href="/manifest.webmanifest" />
 <link rel="icon" href="/icon-192.png" sizes="192x192" />
 <link rel="apple-touch-icon" href="/icon-192.png" />
@@ -16,30 +19,54 @@
 
 <!-- AUTH -->
 <section id="auth" class="auth">
-  <div class="auth-card">
-    <div class="wordmark"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 17.5c5.6 0 8.4-4.3 13-9.5 3.2 5.8 6.5 9.5 13 9.5-4.3 2.6-8.6 3.4-13 3.4s-8.7-.8-13-3.4Z" fill="currentColor"/><path d="M8 24.5c4.6 1.3 11.4 1.3 16 0" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg><b>Send<b style="color:var(--azure)">It</b></b></div>
-    <p class="tagline">Messages that actually arrive. Web and Android, one account.</p>
+  <div class="auth-shell">
+    <aside class="auth-hero">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M3 17.5c5.6 0 8.4-4.3 13-9.5 3.2 5.8 6.5 9.5 13 9.5-4.3 2.6-8.6 3.4-13 3.4s-8.7-.8-13-3.4Z" fill="currentColor"/><path d="M8 24.5c4.6 1.3 11.4 1.3 16 0" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg></span>
+        <span class="brand-name">SendIt</span>
+      </div>
 
-    <div class="tabs" role="tablist">
-      <button class="tab active" data-tab="login" role="tab">Sign in</button>
-      <button class="tab" data-tab="register" role="tab">Create account</button>
+      <div class="hero-copy">
+        <h1>Messages that<br /><em>actually arrive.</em></h1>
+        <p>One account for the web and the Android app. Text, photos and voice notes, with the same thread and the same read state on both.</p>
+      </div>
+
+      <ul class="hero-points">
+        <li><b>Live in the same second</b><span>Send on the phone, it is already open on the web.</span></li>
+        <li><b>Groups that behave</b><span>Member names, typing, receipts. No mystery states.</span></li>
+        <li><b>Yours to leave</b><span>Delete the account and the messages go with it.</span></li>
+      </ul>
+
+      <span class="hero-foot">Karim Alaraby · 2026</span>
+    </aside>
+
+    <div class="auth-panel">
+      <div class="auth-card">
+        <div class="wordmark"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 17.5c5.6 0 8.4-4.3 13-9.5 3.2 5.8 6.5 9.5 13 9.5-4.3 2.6-8.6 3.4-13 3.4s-8.7-.8-13-3.4Z" fill="currentColor"/><path d="M8 24.5c4.6 1.3 11.4 1.3 16 0" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg><b>SendIt</b></div>
+        <p class="tagline">Sign in to pick up where you left off.</p>
+
+        <div class="tabs" role="tablist">
+          <button class="tab active" data-tab="login" role="tab">Sign in</button>
+          <button class="tab" data-tab="register" role="tab">Create account</button>
+        </div>
+
+        <form id="login-form" class="form">
+          <label>Email or username<input name="identifier" autocomplete="username" required /></label>
+          <label>Password<input name="password" type="password" autocomplete="current-password" required /></label>
+          <button class="primary" type="submit">Sign in</button>
+          <p class="error" data-error hidden></p>
+        </form>
+
+        <form id="register-form" class="form" hidden>
+          <label>Name<input name="displayName" maxlength="40" required /></label>
+          <label>Username<input name="username" pattern="[a-zA-Z0-9_.]{3,24}" required /></label>
+          <label>Email<input name="email" type="email" required /></label>
+          <label>Password<input name="password" type="password" minlength="8" autocomplete="new-password" required /></label>
+          <button class="primary" type="submit">Create account</button>
+          <p class="error" data-error hidden></p>
+        </form>
+      </div>
     </div>
-
-    <form id="login-form" class="form">
-      <label>Email or username<input name="identifier" autocomplete="username" required /></label>
-      <label>Password<input name="password" type="password" autocomplete="current-password" required /></label>
-      <button class="primary" type="submit">Sign in</button>
-      <p class="error" data-error hidden></p>
-    </form>
-
-    <form id="register-form" class="form" hidden>
-      <label>Name<input name="displayName" maxlength="40" required /></label>
-      <label>Username<input name="username" pattern="[a-zA-Z0-9_.]{3,24}" required /></label>
-      <label>Email<input name="email" type="email" required /></label>
-      <label>Password<input name="password" type="password" minlength="8" autocomplete="new-password" required /></label>
-      <button class="primary" type="submit">Create account</button>
-      <p class="error" data-error hidden></p>
-    </form>
   </div>
 </section>
 
@@ -47,14 +74,15 @@
 <section id="app" class="app" hidden>
   <aside class="sidebar">
     <header class="sidebar-head">
-      <button id="me-button" class="avatar-btn" title="Your profile"><span class="avatar" id="me-avatar"></span></button>
-      <div class="wordmark"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 17.5c5.6 0 8.4-4.3 13-9.5 3.2 5.8 6.5 9.5 13 9.5-4.3 2.6-8.6 3.4-13 3.4s-8.7-.8-13-3.4Z" fill="currentColor"/><path d="M8 24.5c4.6 1.3 11.4 1.3 16 0" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg><b>Send<b style="color:var(--azure)">It</b></b></div>
+      <div class="wordmark"><span class="mark"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 17.5c5.6 0 8.4-4.3 13-9.5 3.2 5.8 6.5 9.5 13 9.5-4.3 2.6-8.6 3.4-13 3.4s-8.7-.8-13-3.4Z" fill="currentColor"/><path d="M8 24.5c4.6 1.3 11.4 1.3 16 0" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg></span><b>SendIt</b></div>
       <div class="sidebar-actions">
-        <button id="new-chat" class="icon-btn" title="New message" aria-label="New message"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+        <button id="me-button" class="avatar-btn" title="Your profile" aria-label="Your profile"><span class="avatar" id="me-avatar"></span></button>
+        <button id="new-chat" class="icon-btn solid" title="New message" aria-label="New message"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
       </div>
     </header>
     <div class="sidebar-search">
-      <input id="conversation-search" placeholder="Search conversations" />
+      <svg class="search-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg>
+      <input id="conversation-search" placeholder="Search conversations" aria-label="Search conversations" />
     </div>
     <ul id="conversation-list" class="conversation-list"></ul>
     <div id="conversation-empty" class="empty-hint" hidden>No conversations yet. Tap + to start one.</div>
@@ -63,8 +91,8 @@
   <main class="chat" id="chat">
     <div class="chat-placeholder" id="chat-placeholder">
       <div class="placeholder-inner">
-        <div class="placeholder-mark" style="margin:0 auto 6px"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 17.5c5.6 0 8.4-4.3 13-9.5 3.2 5.8 6.5 9.5 13 9.5-4.3 2.6-8.6 3.4-13 3.4s-8.7-.8-13-3.4Z" fill="currentColor"/><path d="M8 24.5c4.6 1.3 11.4 1.3 16 0" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg></div>
-        <h2>Nothing open yet</h2>
+        <div class="placeholder-mark"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 17.5c5.6 0 8.4-4.3 13-9.5 3.2 5.8 6.5 9.5 13 9.5-4.3 2.6-8.6 3.4-13 3.4s-8.7-.8-13-3.4Z" fill="currentColor"/><path d="M8 24.5c4.6 1.3 11.4 1.3 16 0" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg></div>
+        <h2>Nothing open</h2>
         <p>Pick a conversation on the left, or start one. Everything you send here lands on the Android app in the same second.</p>
       </div>
     </div>
@@ -94,10 +122,12 @@
       <div class="typing-row" id="typing-row" hidden></div>
 
       <form class="composer" id="composer">
-        <button type="button" id="attach" class="icon-btn" title="Send a photo" aria-label="Send a photo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 16l5-5 4 4 3-3 4 4"/><rect x="3" y="4" width="18" height="16" rx="3"/></svg></button>
-        <input type="file" id="file-input" accept="image/*" hidden />
-        <textarea id="message-input" rows="1" placeholder="Message" autocomplete="off"></textarea>
-        <button type="button" id="record" class="icon-btn" title="Record a voice message" aria-label="Record a voice message"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg></button>
+        <div class="composer-field">
+          <button type="button" id="attach" class="icon-btn" title="Send a photo" aria-label="Send a photo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 16l5-5 4 4 3-3 4 4"/><rect x="3" y="4" width="18" height="16" rx="3"/></svg></button>
+          <input type="file" id="file-input" accept="image/*" hidden />
+          <textarea id="message-input" rows="1" placeholder="Message" autocomplete="off"></textarea>
+          <button type="button" id="record" class="icon-btn" title="Record a voice message" aria-label="Record a voice message"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg></button>
+        </div>
         <button type="submit" class="send-btn" id="send" aria-label="Send">Send</button>
       </form>
       <div class="recording-bar" id="recording-bar" hidden>

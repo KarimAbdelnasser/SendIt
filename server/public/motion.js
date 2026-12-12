@@ -858,7 +858,7 @@ function sheetMotion() {
     if (!dragging) return;
     dragging = false;
     card.style.transition = '';
-    const thrown = velocity > 0.6 || y > card.offsetHeight * 0.38;
+    const thrown = velocity > 0.6 || y > Math.min(120, card.offsetHeight * 0.25);
     if (thrown) {
       haptic(12);
       if (reduce) {
