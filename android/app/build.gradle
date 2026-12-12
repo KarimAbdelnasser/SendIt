@@ -8,8 +8,8 @@ android {
     applicationId 'app.sendit'
     minSdk 24
     targetSdk 36
-    versionCode 5
-    versionName '2.4'
+    versionCode 6
+    versionName '2.5'
   }
 
   // The keystore is never committed. Drop sendit-release.jks in app/ to sign.

@@ -2,7 +2,6 @@ package app.sendit;
 
 import android.content.Context;
 import android.graphics.Color;
-import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
 import android.view.View;
@@ -14,6 +13,12 @@ import android.widget.TextView;
 public final class Ui {
     private Ui() {}
 
+    /** The same six tints the web hashes a name into, so a person looks the same on both. */
+    private static final int[] TINTS = {
+            0xFFD8F55A, 0xFFA9C9FF, 0xFFF2B9A0, 0xFFC3B0F5, 0xFFA8DCC0, 0xFFF4CE7A
+    };
+    private static final int TINT_INK = Color.parseColor("#14140F");
+
     public static String initials(String name) {
         if (name == null || name.trim().isEmpty()) return "?";
         String[] parts = name.trim().split("\\s+");
@@ -24,7 +29,14 @@ public final class Ui {
         return sb.toString();
     }
 
-    public static TextView label(Context c, String text, int sizeSp, int color, boolean bold) {
+    public static int tintFor(String name) {
+        String s = name == null || name.isEmpty() ? "?" : name;
+        int h = 0;
+        for (int i = 0; i < s.length(); i++) h = (h * 31 + s.charAt(i)) % 9973;
+        return TINTS[h % TINTS.length];
+    }
+
+    public static TextView label(Context c, String text, float sizeSp, int color, boolean bold) {
         TextView tv = new TextView(c);
         tv.setText(text);
         tv.setTextSize(sizeSp);
@@ -34,20 +46,19 @@ public final class Ui {
         return tv;
     }
 
-    /** Circular avatar with initials; a photo can be layered on top by the caller. */
+    /** Squircle avatar with initials on a hashed tint; a photo can be layered on top by the caller. */
     public static FrameLayout avatar(Context c, String name, int sizeDp, boolean online) {
         FrameLayout wrap = new FrameLayout(c);
         int size = Theme.dp(c, sizeDp);
         wrap.setLayoutParams(new LinearLayout.LayoutParams(size, size));
 
-        TextView circle = label(c, initials(name), Math.round(sizeDp / 3f), Color.WHITE, true);
-        circle.setGravity(Gravity.CENTER);
-        int base = avatarColor(name);
-        int deep = (base & 0x00FFFFFF) | 0xCC000000;
-        GradientDrawable bg = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{base, deep});
-        bg.setShape(GradientDrawable.OVAL);
-        circle.setBackground(bg);
-        wrap.addView(circle, new FrameLayout.LayoutParams(size, size));
+        TextView box = label(c, initials(name), Math.round(sizeDp / 3f), TINT_INK, true);
+        box.setGravity(Gravity.CENTER);
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(tintFor(name));
+        bg.setCornerRadius(Theme.dp(c, sizeDp * 0.35f));
+        box.setBackground(bg);
+        wrap.addView(box, new FrameLayout.LayoutParams(size, size));
 
         if (online) {
             View dot = new View(c);
@@ -64,16 +75,10 @@ public final class Ui {
         return wrap;
     }
 
-    private static int avatarColor(String name) {
-        int[] palette = {0xFF5B8CFF, 0xFF7C5BFF, 0xFF2FBF9F, 0xFFE0703C, 0xFFD64B7F, 0xFF3C9BE0};
-        int h = name == null ? 0 : name.hashCode();
-        return palette[Math.abs(h) % palette.length];
-    }
-
     public static TextView badge(Context c, int count) {
-        TextView tv = label(c, String.valueOf(count), 11, Color.WHITE, true);
+        TextView tv = label(c, String.valueOf(count), 11, Theme.ACCENT_INK, true);
         tv.setGravity(Gravity.CENTER);
-        tv.setBackground(Theme.gradient(c, 10));
+        tv.setBackground(Theme.round(Theme.ACCENT, c, 10));
         int h = Theme.dp(c, 20);
         tv.setMinWidth(h);
         tv.setPadding(Theme.dp(c, 6), 0, Theme.dp(c, 6), 0);

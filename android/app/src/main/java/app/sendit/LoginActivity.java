@@ -51,8 +51,10 @@ public class LoginActivity extends AppCompatActivity {
         e.setInputType(inputType);
         e.setTextColor(Theme.TEXT);
         e.setHintTextColor(Theme.MUTED);
+        e.setTextSize(16);
         e.setBackground(Theme.round(Theme.PANEL_2, Theme.LINE, this, 12));
-        e.setPadding(Theme.dp(this, 14), Theme.dp(this, 12), Theme.dp(this, 14), Theme.dp(this, 12));
+        e.setPadding(Theme.dp(this, 13), Theme.dp(this, 12), Theme.dp(this, 13), Theme.dp(this, 12));
+        e.setMinHeight(Theme.dp(this, 49));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.bottomMargin = Theme.dp(this, 10);
         e.setLayoutParams(lp);
@@ -95,20 +97,32 @@ public class LoginActivity extends AppCompatActivity {
         nameField.setVisibility(signUp ? android.view.View.VISIBLE : android.view.View.GONE);
         emailField.setVisibility(signUp ? android.view.View.VISIBLE : android.view.View.GONE);
 
-        root.addView(nameField);
-        root.addView(emailField);
-        root.addView(identifierField);
-        root.addView(passwordField);
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setPadding(Theme.dp(this, 22), Theme.dp(this, 22), Theme.dp(this, 22), Theme.dp(this, 22));
+        card.setBackground(Theme.round(Theme.PANEL, this, 24));
+        LinearLayout.LayoutParams cardLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        cardLp.topMargin = Theme.dp(this, 22);
+        card.setLayoutParams(cardLp);
+        root.addView(card);
+
+        card.addView(nameField);
+        card.addView(emailField);
+        card.addView(identifierField);
+        card.addView(passwordField);
 
         Button action = new Button(this);
         action.setText(signUp ? "Create account" : "Sign in");
-        action.setTextColor(0xFFFFFFFF);
+        action.setTextColor(Theme.ACCENT_INK);
+        action.setTextSize(14.5f);
         action.setAllCaps(false);
         action.setTypeface(Theme.bold());
-        action.setBackground(Theme.gradient(this, 14));
-        action.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Theme.dp(this, 52)));
+        action.setBackground(Theme.round(Theme.ACCENT, this, 12));
+        LinearLayout.LayoutParams actionLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Theme.dp(this, 47));
+        actionLp.topMargin = Theme.dp(this, 6);
+        action.setLayoutParams(actionLp);
         action.setOnClickListener(v -> submit());
-        root.addView(action);
+        card.addView(action);
 
         TextView toggle = Ui.label(this, signUp ? "I already have an account" : "Create an account", 14, Theme.ACCENT, false);
         toggle.setPadding(0, Theme.dp(this, 18), 0, 0);
@@ -116,11 +130,11 @@ public class LoginActivity extends AppCompatActivity {
             signUp = !signUp;
             show();
         });
-        root.addView(toggle);
+        card.addView(toggle);
 
         errorView = Ui.label(this, "", 13, Theme.DANGER, false);
         errorView.setPadding(0, Theme.dp(this, 12), 0, 0);
-        root.addView(errorView);
+        card.addView(errorView);
         return root;
     }
 

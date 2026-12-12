@@ -97,14 +97,12 @@ public class ConversationsActivity extends AppCompatActivity implements Realtime
         compose.setOnClickListener(v -> newMessage());
         header.addView(compose);
 
-        TextView me = Ui.label(this, Ui.initials(new Session(this).displayName()), 14, Color.WHITE, true);
-        me.setGravity(Gravity.CENTER);
-        me.setBackground(Theme.gradient(this, 20));
+        View me = Ui.avatar(this, new Session(this).displayName(), 36, false);
         me.setClickable(true);
         me.setFocusable(true);
         me.setContentDescription("Your account, " + new Session(this).displayName());
         me.setOnClickListener(v -> account());
-        header.addView(me, new LinearLayout.LayoutParams(Theme.dp(this, 38), Theme.dp(this, 38)));
+        header.addView(me);
         root.addView(header);
 
         LinearLayout block = new LinearLayout(this);
@@ -135,6 +133,14 @@ public class ConversationsActivity extends AppCompatActivity implements Realtime
         scroll.addView(list);
         root.addView(scroll, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
         return root;
+    }
+
+    private static java.util.Date parseIso(String iso) throws Exception {
+        String[] patterns = {"yyyy-MM-dd'T'HH:mm:ss.SSSXXX", "yyyy-MM-dd'T'HH:mm:ssXXX"};
+        for (String p : patterns) {
+            try { return new java.text.SimpleDateFormat(p, java.util.Locale.US).parse(iso); } catch (Exception ignored) { }
+        }
+        return new java.util.Date();
     }
 
     private void account() {
@@ -270,17 +276,39 @@ public class ConversationsActivity extends AppCompatActivity implements Realtime
             LinearLayout row = new LinearLayout(this);
             row.setOrientation(LinearLayout.HORIZONTAL);
             row.setGravity(Gravity.CENTER_VERTICAL);
-            row.setPadding(Theme.dp(this, 14), Theme.dp(this, 10), Theme.dp(this, 14), Theme.dp(this, 10));
+            row.setPadding(Theme.dp(this, 12), Theme.dp(this, 11), Theme.dp(this, 12), Theme.dp(this, 11));
+            row.setBackground(Theme.round(Theme.PANEL, this, 18));
+            LinearLayout.LayoutParams rowLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            rowLp.setMargins(Theme.dp(this, 8), 0, Theme.dp(this, 8), Theme.dp(this, 6));
+            row.setLayoutParams(rowLp);
             row.addView(Ui.avatar(this, title, 46, online));
 
             LinearLayout text = new LinearLayout(this);
             text.setOrientation(LinearLayout.VERTICAL);
             text.setPadding(Theme.dp(this, 12), 0, 0, 0);
-            text.addView(Ui.label(this, title, 16, Theme.TEXT, true));
-            text.addView(Ui.label(this, preview, 13, Theme.MUTED, false));
+            text.addView(Ui.label(this, title, 15.5f, Theme.TEXT, true));
+            text.addView(Ui.label(this, preview, 12.5f, Theme.MUTED, false));
             row.addView(text, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
-            if (unread > 0) row.addView(Ui.badge(this, unread));
+            LinearLayout right = new LinearLayout(this);
+            right.setOrientation(LinearLayout.VERTICAL);
+            right.setGravity(Gravity.END);
+            right.setPadding(Theme.dp(this, 8), 0, 0, 0);
+            String stamp = "";
+            if (last != null && !last.optString("createdAt").isEmpty()) {
+                try {
+                    stamp = new java.text.SimpleDateFormat("h:mm a", java.util.Locale.getDefault())
+                            .format(parseIso(last.optString("createdAt")));
+                } catch (Exception ignored) { }
+            }
+            right.addView(Ui.label(this, stamp, 11f, Theme.MUTED, false));
+            if (unread > 0) {
+                TextView badge = Ui.badge(this, unread);
+                LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, Theme.dp(this, 20));
+                blp.topMargin = Theme.dp(this, 5);
+                right.addView(badge, blp);
+            }
+            row.addView(right);
 
             final String id = conv.optString("id");
             row.setOnClickListener(v -> {

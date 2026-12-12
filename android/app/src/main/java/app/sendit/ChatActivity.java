@@ -118,8 +118,8 @@ public class ChatActivity extends AppCompatActivity implements Realtime.Listener
         header = new LinearLayout(this);
         header.setOrientation(LinearLayout.HORIZONTAL);
         header.setGravity(Gravity.CENTER_VERTICAL);
-        header.setBackgroundColor(Theme.PANEL);
-        header.setPadding(Theme.dp(this, 12), Theme.dp(this, 14), Theme.dp(this, 16), Theme.dp(this, 14));
+        header.setBackground(Theme.round(Theme.PANEL, Theme.LINE, this, 18));
+        header.setPadding(Theme.dp(this, 10), Theme.dp(this, 9), Theme.dp(this, 12), Theme.dp(this, 9));
 
         TextView back = Ui.label(this, "\u2039", 26, Theme.TEXT, false);
         back.setGravity(Gravity.CENTER);
@@ -127,20 +127,24 @@ public class ChatActivity extends AppCompatActivity implements Realtime.Listener
         back.setOnClickListener(v -> finish());
         header.addView(back);
 
-        header.addView(Ui.avatar(this, title, 40, false));
+        header.addView(Ui.avatar(this, title, 38, false));
 
         LinearLayout titles = new LinearLayout(this);
         titles.setOrientation(LinearLayout.VERTICAL);
         titles.setPadding(Theme.dp(this, 12), 0, 0, 0);
-        TextView name = Ui.label(this, title == null ? "Conversation" : title, 16, Theme.TEXT, true);
+        TextView name = Ui.label(this, title == null ? "Conversation" : title, 16.5f, Theme.TEXT, true);
         name.setLetterSpacing(-0.02f);
         titles.addView(name);
-        subtitle = Ui.label(this, "", 12, Theme.MUTED, false);
+        subtitle = Ui.label(this, "", 12.5f, Theme.MUTED, false);
         titles.addView(subtitle);
         header.addView(titles, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        root.addView(header);
+        LinearLayout.LayoutParams headLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        headLp.setMargins(Theme.dp(this, 8), Theme.dp(this, 8), Theme.dp(this, 8), 0);
+        root.addView(header, headLp);
 
         scroller = new ScrollView(this);
+        scroller.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[]{0xFF1A1013, Theme.BG}));
         messages = new LinearLayout(this);
         messages.setOrientation(LinearLayout.VERTICAL);
         messages.setPadding(Theme.dp(this, 12), Theme.dp(this, 12), Theme.dp(this, 12), Theme.dp(this, 12));
@@ -172,8 +176,8 @@ public class ChatActivity extends AppCompatActivity implements Realtime.Listener
         composer = new LinearLayout(this);
         composer.setOrientation(LinearLayout.HORIZONTAL);
         composer.setGravity(Gravity.CENTER_VERTICAL);
-        composer.setBackgroundColor(Theme.PANEL);
-        composer.setPadding(Theme.dp(this, 10), Theme.dp(this, 10), Theme.dp(this, 10), Theme.dp(this, 12));
+        composer.setBackgroundColor(Theme.BG);
+        composer.setPadding(Theme.dp(this, 10), Theme.dp(this, 8), Theme.dp(this, 10), Theme.dp(this, 10));
 
         TextView photo = Ui.label(this, "\u25A3", 20, Theme.MUTED, false);
         photo.setGravity(Gravity.CENTER);
@@ -208,9 +212,9 @@ public class ChatActivity extends AppCompatActivity implements Realtime.Listener
         micButton.setOnClickListener(v -> toggleRecording());
         composer.addView(micButton);
 
-        sendButton = Ui.label(this, "\u2191", 20, Color.WHITE, true);
+        sendButton = Ui.label(this, "\u2191", 20, Theme.ACCENT_INK, true);
         sendButton.setGravity(Gravity.CENTER);
-        sendButton.setBackground(Theme.gradient(this, 23));
+        sendButton.setBackground(Theme.round(Theme.ACCENT, this, 99));
         sendButton.setContentDescription("Send");
         LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(Theme.dp(this, 46), Theme.dp(this, 46));
         slp.leftMargin = Theme.dp(this, 6);
@@ -374,12 +378,9 @@ public class ChatActivity extends AppCompatActivity implements Realtime.Listener
 
         LinearLayout bubble = new LinearLayout(this);
         bubble.setOrientation(LinearLayout.VERTICAL);
-        int pad = Theme.dp(this, 12);
-        bubble.setPadding(pad, Theme.dp(this, 8), pad, Theme.dp(this, 6));
-        GradientDrawable bg = mine
-                ? new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{0xFF7C5CFF, 0xFF3E9BFF})
-                : Theme.round(Theme.PANEL_2, this, 18);
-        bg.setCornerRadius(Theme.dp(this, 18));
+        int pad = Theme.dp(this, 13);
+        bubble.setPadding(pad, Theme.dp(this, 9), pad, Theme.dp(this, 7));
+        GradientDrawable bg = mine ? Theme.round(Theme.MINE, this, 18) : Theme.round(Theme.THEIRS, this, 18);
         bubble.setBackground(bg);
         bubble.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
@@ -403,11 +404,11 @@ public class ChatActivity extends AppCompatActivity implements Realtime.Listener
             voice.setOrientation(LinearLayout.HORIZONTAL);
             voice.setGravity(Gravity.CENTER_VERTICAL);
             voice.setMinimumWidth(Theme.dp(this, 190));
-            TextView play = Ui.label(this, "\u25B6", 14, mine ? 0xFFFFFFFF : Theme.TEXT, false);
+            TextView play = Ui.label(this, "\u25B6", 14, mine ? Theme.MINE_TEXT : Theme.TEXT, false);
             play.setGravity(Gravity.CENTER);
             GradientDrawable pb = new GradientDrawable();
             pb.setShape(GradientDrawable.OVAL);
-            pb.setColor(mine ? 0x44FFFFFF : 0x22FFFFFF);
+            pb.setColor(mine ? 0x1F1A0C05 : 0x22FFFFFF);
             play.setBackground(pb);
             play.setLayoutParams(new LinearLayout.LayoutParams(Theme.dp(this, 32), Theme.dp(this, 32)));
             voice.addView(play);
@@ -420,15 +421,15 @@ public class ChatActivity extends AppCompatActivity implements Realtime.Listener
             int secs = media == null ? 3 : Math.max(1, (int) Math.round(media.optLong("durationMs", 2000) / 1000.0));
             wave.setSeed(secs + m.optString("id").length(), 24);
             voice.addView(wave);
-            TextView dur = Ui.label(this, "0:" + String.format(Locale.US, "%02d", secs), 11, mine ? 0xCCFFFFFF : Theme.MUTED, false);
+            TextView dur = Ui.label(this, "0:" + String.format(Locale.US, "%02d", secs), 11, mine ? Theme.MINE_META : Theme.MUTED, false);
             voice.addView(dur);
             bubble.addView(voice);
         } else {
-            TextView body = Ui.label(this, text, 15, mine ? Color.WHITE : Theme.TEXT, false);
+            TextView body = Ui.label(this, text, 14.5f, mine ? Theme.MINE_TEXT : Theme.TEXT, false);
             bubble.addView(body);
         }
 
-        TextView meta = Ui.label(this, clock + (mine ? "  \u2713\u2713" : ""), 10, mine ? 0xB3FFFFFF : Theme.MUTED, false);
+        TextView meta = Ui.label(this, clock + (mine ? "  \u2713\u2713" : ""), 10.5f, mine ? Theme.MINE_TICK : Theme.MUTED, false);
         meta.setGravity(Gravity.END);
         LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         mlp.topMargin = Theme.dp(this, 2);
