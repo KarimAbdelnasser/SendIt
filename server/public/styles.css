@@ -4,27 +4,29 @@
    ============================================================ */
 :root {
   /* surfaces: warm paper, white cards */
-  --paper: #F2F1EB;
-  --paper-2: #EAE8E0;
+  --paper: #EFECE1;
+  --paper-2: #E6E2D3;
   --surface: #FFFFFF;
   --surface-2: #F8F7F2;
 
   /* ink */
-  --ink: #131311;
-  --ink-2: #3C3C35;
-  --muted: #767568;
-  --line: #E4E2D8;
-  --line-strong: #D2CFC2;
+  --ink: #14140F;
+  --ink-2: #3B3A31;
+  --muted: #6F6D5F;
+  --line: #DFDCCC;
+  --line-strong: #CBC7B4;
 
   /* one accent, used only where something is asking to be touched or read */
-  --accent: #D9F84F;
-  --accent-ink: #1C2007;
-  --accent-soft: #F1FCC2;
+  --accent: #D2F04B;
+  --accent-deep: #B4D331;
+  --accent-ink: #1A1E05;
+  --accent-soft: #EFF9BE;
+  --wash: radial-gradient(120% 70% at 50% 0%, rgba(210, 240, 75, .10), rgba(210, 240, 75, 0) 68%);
   --live: #2FB566;
   --danger: #C0392B;
 
   /* bubbles */
-  --mine: #131311;
+  --mine: #14140F;
   --mine-text: #FFFFFF;
   --mine-meta: rgba(255, 255, 255, .55);
   --theirs: #FFFFFF;
@@ -116,6 +118,8 @@ button { cursor: pointer; }
 .auth-hero::after {
   content: ""; position: absolute; right: -140px; bottom: -180px; width: 420px; height: 420px;
   border-radius: 50%; background: var(--accent); opacity: .09; pointer-events: none;
+  transform: translate(var(--px, 0px), var(--py, 0px));
+  transition: transform 600ms cubic-bezier(.22, .61, .36, 1);
 }
 .brand { display: flex; align-items: center; gap: 11px; position: relative; z-index: 1; }
 .brand-mark {
@@ -191,7 +195,11 @@ button { cursor: pointer; }
 .error { color: var(--danger); font-size: var(--fs-small); margin: 0; }
 
 /* ------------------------------------------------------------------ layout */
-.app { display: grid; grid-template-columns: 348px 1fr; height: 100%; background: var(--paper); }
+.app {
+  display: grid; grid-template-columns: 348px 1fr; grid-template-rows: minmax(0, 1fr);
+  height: 100dvh; overflow: hidden; background: var(--paper);
+}
+.sidebar, .chat { min-height: 0; }
 .sidebar { display: flex; flex-direction: column; min-height: 0; background: var(--paper); }
 .sidebar-head { display: flex; align-items: center; gap: 10px; padding: 18px 18px 12px; }
 .sidebar-head .wordmark { flex: 1; }
@@ -524,3 +532,70 @@ button { cursor: pointer; }
 /* unread rows read louder than read ones */
 .conv:has(.badge) .conv-preview { color: var(--ink-2); }
 .conv:has(.badge) .conv-time { color: var(--ink-2); }
+
+/* ============================================================
+   Focus never zooms the page.
+   Mobile Safari zooms the visual viewport when a text field under
+   16px takes focus, and does not zoom back out on blur. Every
+   field is therefore 16px, at every breakpoint, in both themes.
+   ============================================================ */
+.form input,
+.sidebar-search input,
+.chat-search input,
+.modal-body input,
+.composer textarea {
+  font-size: 16px;
+}
+/* keep the denser look that the bigger type would otherwise cost */
+.sidebar-search input { padding-top: 9px; padding-bottom: 9px; }
+.chat-search input { padding-top: 8px; padding-bottom: 8px; }
+.composer textarea { line-height: 1.4; }
+
+/* ------------------------------------------------------------- surface grain */
+body::after {
+  content: ""; position: fixed; inset: 0; z-index: 999; pointer-events: none;
+  opacity: .045; mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.82' numOctaves='3'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+@media (prefers-color-scheme: dark) { body::after { opacity: .05; mix-blend-mode: screen; } }
+
+/* a warm wash behind the top of a thread, so the column has light in it */
+.messages { background-image: var(--wash); background-repeat: no-repeat; background-size: 100% 320px; }
+
+/* ------------------------------------------------------- header that condenses */
+.chat-head { transition: padding 260ms var(--ease), box-shadow 260ms var(--ease), border-color 260ms var(--ease); }
+.chat-head .avatar { transition: width 260ms var(--ease), height 260ms var(--ease), font-size 260ms var(--ease); }
+.chat-head-text strong { transition: font-size 260ms var(--ease), letter-spacing 260ms var(--ease); }
+.chat-head-text { transition: gap 260ms var(--ease); }
+.peer-sub { transition: max-height 260ms var(--ease), opacity 200ms var(--ease); max-height: 18px; overflow: hidden; }
+.chat-head.condensed { padding-top: 8px; padding-bottom: 8px; box-shadow: 0 1px 0 var(--line), 0 10px 24px rgba(20, 20, 15, .05); }
+.chat-head.condensed .avatar { width: 32px; height: 32px; font-size: 11px; }
+.chat-head.condensed .chat-head-text strong { font-size: 15px; letter-spacing: -0.02em; }
+.chat-head.condensed .peer-sub { max-height: 0; opacity: 0; }
+
+/* --------------------------------------------------- pointer light on the send */
+.send-btn { position: relative; overflow: hidden; }
+.send-btn::after {
+  content: ""; position: absolute; inset: -40%; pointer-events: none; opacity: 0;
+  background: radial-gradient(closest-side, rgba(210, 240, 75, .55), rgba(210, 240, 75, 0) 70%);
+  transform: translate(calc(var(--mx, 50%) - 50%), calc(var(--my, 50%) - 50%));
+  transition: opacity 220ms var(--ease);
+}
+.composer:not(.is-empty) .send-btn:hover::after { opacity: 1; }
+
+/* ------------------------------------------------------- auth, on the way in */
+.hero-copy h1 { animation: hero-mask 900ms cubic-bezier(.22, .61, .36, 1) both; }
+.hero-copy p { animation: hero-rise 800ms cubic-bezier(.22, .61, .36, 1) 180ms both; }
+.hero-points li { animation: hero-rise 700ms cubic-bezier(.22, .61, .36, 1) both; }
+.hero-points li:nth-child(1) { animation-delay: 260ms; }
+.hero-points li:nth-child(2) { animation-delay: 330ms; }
+.hero-points li:nth-child(3) { animation-delay: 400ms; }
+@keyframes hero-mask {
+  from { clip-path: inset(0 0 105% 0); transform: translateY(14px); opacity: 0; }
+  to { clip-path: inset(0 0 -8% 0); transform: none; opacity: 1; }
+}
+@keyframes hero-rise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .hero-copy h1, .hero-copy p, .hero-points li { animation: none; }
+  .chat-head, .chat-head .avatar, .chat-head-text strong, .peer-sub { transition: none; }
+}

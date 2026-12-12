@@ -21,7 +21,7 @@ function initials(name) {
 function avatarStyle(url) {
   return url ? { backgroundImage: `url("${url}${url.includes('?') ? '&' : '?'}token=${encodeURIComponent(store.mediaToken)}")` } : {};
 }
-const AVATAR_TINTS = ['#D9F84F', '#BFD9FF', '#FFCDB8', '#D6C6FF', '#BDEBD2', '#FFE49B'];
+const AVATAR_TINTS = ['#D8F55A', '#A9C9FF', '#F2B9A0', '#C3B0F5', '#A8DCC0', '#F4CE7A'];
 function tintFor(name) {
   const s = String(name || '?');
   let h = 0;
