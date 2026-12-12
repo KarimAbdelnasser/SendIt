@@ -63,6 +63,9 @@ body{margin:0;font-family:var(--font);font-size:var(--fs-body);line-height:1.45;
   background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;
   overflow:hidden;-webkit-tap-highlight-color:transparent}
 button,input,textarea,select{font:inherit;color:inherit;letter-spacing:inherit}
+/* iOS Safari zooms the page when a focused field's font is under 16px, and
+   does not zoom back out when the keyboard closes. Keep every field at 16px. */
+input,textarea,select{font-size:16px!important}
 button{cursor:pointer;background:none;border:0;padding:0}
 input,textarea{outline:none}
 [hidden]{display:none!important}
