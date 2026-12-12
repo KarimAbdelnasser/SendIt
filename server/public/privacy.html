@@ -3,20 +3,48 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" />
 <title>SendIt privacy policy</title>
 <style>
-  body { margin: 0; background: #0B0D12; color: #E9EEF6; font: 16px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; }
-  main { max-width: 720px; margin: 0 auto; padding: 48px 22px 80px; }
-  h1 { font-size: 30px; letter-spacing: -.02em; margin: 0 0 6px; }
-  h2 { font-size: 18px; margin: 34px 0 8px; letter-spacing: -.01em; }
-  p, li { color: #C2CAD8; }
-  .meta { color: #7E889B; font-size: 14px; margin: 0 0 28px; }
-  a { color: #8E74FF; }
-  ul { padding-left: 20px; }
+  :root { color-scheme: light dark; }
+  body { margin: 0; background: #F2F1EB; color: #131311;
+    font: 16px/1.62 "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+    -webkit-font-smoothing: antialiased; }
+  main { max-width: 680px; margin: 0 auto; padding: 40px 22px 96px; }
+  .brand { display: flex; align-items: center; gap: 10px; margin-bottom: 34px; text-decoration: none; color: inherit; }
+  .brand-mark { width: 30px; height: 30px; border-radius: 10px; background: #131311; color: #D9F84F;
+    display: grid; place-items: center; flex: none; }
+  .brand-mark svg { width: 17px; height: 17px; }
+  .brand-name { font-family: "Inter Tight", "Inter", sans-serif; font-weight: 700; font-size: 17px; letter-spacing: -.045em; }
+  h1 { font-family: "Inter Tight", "Inter", sans-serif; font-size: 34px; font-weight: 600;
+    letter-spacing: -.045em; line-height: 1.08; margin: 0 0 10px; }
+  h2 { font-family: "Inter Tight", "Inter", sans-serif; font-size: 18.5px; font-weight: 600;
+    letter-spacing: -.025em; margin: 34px 0 8px; }
+  p, li { color: #3C3C35; }
+  .meta { color: #767568; font-size: 13.5px; margin: 0 0 26px; padding-bottom: 24px; border-bottom: 1px solid #E4E2D8; }
+  a { color: #131311; text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 3px; }
+  ul { padding-left: 18px; }
+  li::marker { color: #767568; }
+  strong { color: #131311; }
+  @media (prefers-color-scheme: dark) {
+    body { background: #0F0F0D; color: #F5F4EC; }
+    p, li { color: #CFCDC2; }
+    strong { color: #F5F4EC; }
+    .brand-mark { background: #D9F84F; color: #16190A; }
+    .meta { color: #8B8A7E; border-bottom-color: #2A2A25; }
+    a { color: #F5F4EC; }
+    li::marker { color: #8B8A7E; }
+  }
 </style>
 </head>
 <body>
 <main>
+<a class="brand" href="/">
+  <span class="brand-mark"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 17.5c5.6 0 8.4-4.3 13-9.5 3.2 5.8 6.5 9.5 13 9.5-4.3 2.6-8.6 3.4-13 3.4s-8.7-.8-13-3.4Z" fill="currentColor"/><path d="M8 24.5c4.6 1.3 11.4 1.3 16 0" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg></span>
+  <span class="brand-name">SendIt</span>
+</a>
   <h1>SendIt privacy policy</h1>
   <p class="meta">Last updated 12 December 2026. This page needs no JavaScript and is readable as plain text.</p>
   <p>SendIt is a messaging application for Android and the web. This page explains what the app stores, where it is stored, who can see it, and how to delete it.</p>

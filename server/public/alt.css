@@ -1,0 +1,133 @@
+/* ============================================================
+   SendIt — Option B, "night studio"
+   A second visual direction, rendered on the same markup and the
+   same behaviour. Only the skin changes: charcoal canvas, coral as
+   the single expressive colour, squircled avatars, floating chrome.
+   Loaded after styles.css on /b.html only.
+   ============================================================ */
+:root {
+  --paper: #0B0B0D;
+  --paper-2: #17171C;
+  --surface: #121216;
+  --surface-2: #1D1D24;
+  --ink: #F5F3EF;
+  --ink-2: #C9C6BF;
+  --muted: #8B8880;
+  --line: #26262E;
+  --line-strong: #35353F;
+  --accent: #FF7A45;
+  --accent-ink: #1B0D06;
+  --accent-soft: #3A2016;
+  --live: #58D68D;
+  --danger: #FF6B5B;
+  --mine: #FF7A45;
+  --mine-text: #1B0D06;
+  --mine-meta: rgba(27, 13, 6, .55);
+  --theirs: #1D1D24;
+  --theirs-text: #F5F3EF;
+  --skel: #22222A;
+  --skel-shine: rgba(255, 255, 255, .06);
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, .5);
+  --shadow-2: 0 24px 60px rgba(0, 0, 0, .7);
+  --shadow-3: 0 10px 30px rgba(0, 0, 0, .45);
+  --glow: 0 0 0 3px rgba(255, 122, 69, .18);
+  color-scheme: dark;
+}
+body { background: var(--paper); }
+
+/* --------------------------------------------------------------- the shell */
+.app { background: var(--paper); }
+.sidebar { background: var(--paper); }
+.chat { background: var(--paper); border-left: 1px solid var(--line); }
+
+.wordmark .mark { background: var(--accent); color: var(--accent-ink); border-radius: 12px; }
+.wordmark .mark svg { color: var(--accent-ink); }
+.icon-btn.solid { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.icon-btn.solid:hover { background: var(--accent); color: var(--accent-ink); filter: brightness(1.08); }
+.avatar-btn:hover .avatar { box-shadow: 0 0 0 2px var(--accent); }
+
+/* squircle avatars instead of circles */
+.avatar { border-radius: 16px; background: var(--surface-2); color: var(--ink); font-weight: 700; }
+.conv .avatar, .chat-head .avatar { border-radius: 16px; }
+.avatar.lg { border-radius: 26px; }
+
+/* search sits quieter */
+.sidebar-search input { background: var(--surface-2); border-color: transparent; }
+.sidebar-search input:focus { border-color: var(--accent); box-shadow: var(--glow); }
+
+/* --------------------------------------------------------------- the list */
+.conv { border-radius: 18px; }
+.conv:hover { background: var(--surface); }
+.conv.active { background: var(--surface); border-color: var(--line); box-shadow: none; }
+.conv.active::after {
+  content: ""; position: absolute; left: 6px; top: 50%; transform: translateY(-50%);
+  width: 3px; height: 26px; border-radius: 99px; background: var(--accent);
+}
+.conv-name { font-size: 15.5px; }
+.member-chip { background: transparent; border-color: var(--line-strong); color: var(--ink-2); border-radius: 8px; }
+.badge { background: var(--accent); color: var(--accent-ink); border-radius: 8px; }
+
+/* --------------------------------------------------------------- the thread */
+.chat-head {
+  margin: 10px 10px 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 20px;
+  background: rgba(29, 29, 36, .72); backdrop-filter: blur(20px) saturate(140%);
+}
+.chat-body { padding: 0 0 0; }
+.messages { background: transparent; }
+.day-sep { text-transform: none; letter-spacing: 0; font-size: var(--fs-small); color: var(--muted); }
+.day-sep::before, .day-sep::after { content: none; }
+
+.msg { border-radius: 18px; }
+.msg.mine { background: var(--mine); color: var(--mine-text); border: 0; }
+.msg.mine .sender { color: var(--accent-ink); }
+.msg.theirs { background: var(--theirs); color: var(--theirs-text); border: 1px solid var(--line); }
+.msg .sender { color: var(--accent); font-size: 11.5px; }
+.msg.tail.mine { border-bottom-right-radius: 6px; }
+.msg.tail.theirs { border-bottom-left-radius: 6px; }
+.msg.mine .meta { color: var(--mine-meta); }
+.msg .ticks.read svg { color: var(--accent-ink); }
+.msg.system { color: var(--muted); background: transparent; }
+
+/* composer floats off the bottom edge */
+.composer { padding: 12px 10px calc(12px + env(safe-area-inset-bottom)); border-top: 0; background: transparent; }
+.composer-field { background: var(--surface-2); border-color: transparent; box-shadow: var(--shadow-3); }
+.composer.focused .composer-field { border-color: var(--accent); box-shadow: var(--glow); background: var(--surface-2); }
+.composer-field .icon-btn { color: var(--ink-2); }
+.send-btn, .composer.is-empty .send-btn { background: var(--accent); color: var(--accent-ink); box-shadow: 0 10px 24px rgba(255, 122, 69, .3); }
+.composer.has-text .send-btn { box-shadow: 0 10px 24px rgba(255, 122, 69, .3); }
+.recording-bar { background: transparent; border: 0; }
+
+/* --------------------------------------------------------------- the sheet */
+.modal { background: rgba(6, 6, 8, .62); }
+.modal-card { background: var(--surface); border-color: var(--line); }
+.modal-head { border-bottom-color: var(--line); }
+.form input { background: var(--surface-2); border-color: var(--line); color: var(--ink); }
+.form input:focus { border-color: var(--accent); background: var(--surface-2); }
+.primary { background: var(--accent); color: var(--accent-ink); }
+.modal-body .form .ghost { border-top-color: var(--line); color: var(--ink); }
+.toast { background: var(--surface-2); border-color: var(--line); color: var(--ink); }
+
+/* --------------------------------------------------------------- the auth */
+.auth { background: var(--paper); }
+.auth-hero { background: #08080A; border-radius: 0 0 0 0; }
+.auth-hero::after { background: var(--accent); opacity: .12; }
+.hero-copy h1 em { color: var(--accent); box-shadow: none; }
+.brand-mark { background: var(--accent); color: var(--accent-ink); }
+.auth-panel { background: var(--paper); }
+.auth-card { background: var(--surface); border-color: var(--line); box-shadow: none; }
+.tabs { background: var(--surface-2); border-color: var(--line); }
+.tab.active { background: var(--accent); color: var(--accent-ink); }
+
+/* --------------------------------------------------------- option badge */
+.option-flag {
+  position: fixed; z-index: 200; left: 12px; bottom: 10px;
+  display: inline-flex; align-items: center; gap: 7px;
+  padding: 6px 11px; border-radius: 99px; border: 1px solid var(--line-strong);
+  background: rgba(18, 18, 22, .88); backdrop-filter: blur(10px);
+  color: var(--ink-2); font-size: 11px; font-weight: 600; letter-spacing: .02em;
+  pointer-events: none;
+}
+.option-flag b { color: var(--accent); font-weight: 700; }
+/* keep the flag out of the product: bottom-left on the list, gone inside a thread */
+body:has(.chat-open) .option-flag { opacity: 0; }
+@media (max-width: 860px) { .option-flag { bottom: calc(14px + env(safe-area-inset-bottom)); left: 14px; } }
