@@ -14,9 +14,11 @@ Message one person or a group. Send text, photos and voice notes. See when someo
 What you get:
 - Real accounts with real conversations, stored and synced
 - Text, photos and voice notes
-- Typing indicators, online and last seen, delivery and read receipts
-- Groups with member management, unread counts, in-conversation search
-- A native Android app and a web app on the same backend
+- Reactions, reply quotes, edit and delete, forward, pin and star
+- Archive, mute and pin chats; search across every conversation
+- Typing indicators, online and last seen, delivery and read receipts, with privacy controls for each
+- Groups with member management and unread counts
+- A native Android app (light and dark, Arabic RTL) and a web app on the same backend
 - No ads, no tracking, no location access
 
 Signing up takes a moment: a name, a username, an email address and a password.
@@ -36,5 +38,5 @@ https://sendit-u1c7.onrender.com/account-deletion
 ## Tags / keywords (optional, not a Play field)
 messenger, chat, messaging, voice notes, group chat
 
-## What is new (release notes for 2.1)
-First Play build. Real accounts, direct and group conversations, photos and voice notes, typing and presence, delivery and read receipts, in-conversation search.
+## What is new (release notes for 3.0.0)
+SendIt 3.0 "Aurora Ink": a new look in light and dark, reactions, reply quotes, edit/delete, forward, pin and star messages, archive/mute/pin chats, search across all conversations, and privacy controls for last seen, online status and read receipts.

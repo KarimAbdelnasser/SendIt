@@ -1,16 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+  <!-- Talk to the SendIt server (HTTPS/WSS only, see network_security_config). -->
   <uses-permission android:name="android.permission.INTERNET" />
+  <!-- Voice notes, recorded only while the user holds the mic button. -->
   <uses-permission android:name="android.permission.RECORD_AUDIO" />
-  <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+  <!-- Photos come through the system photo picker, which needs no
+       permission. No notifications permission: there is no push yet, and
+       Play expects every declared permission to be used. -->
 
   <application
     android:label="@string/app_name"
     android:icon="@mipmap/ic_launcher"
+    android:roundIcon="@mipmap/ic_launcher"
     android:theme="@style/Theme.SendIt"
-    android:usesCleartextTraffic="true"
-    android:allowBackup="false">
+    android:supportsRtl="true"
+    android:usesCleartextTraffic="false"
+    android:networkSecurityConfig="@xml/network_security_config"
+    android:allowBackup="false"
+    android:dataExtractionRules="@xml/data_extraction_rules">
 
     <activity android:name=".LoginActivity" android:exported="true" android:windowSoftInputMode="adjustResize">
       <intent-filter>

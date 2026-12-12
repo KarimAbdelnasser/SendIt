@@ -13,10 +13,16 @@ public final class Realtime {
     public interface Listener {
         void onMessage(JSONObject message);
         void onMessageUpdated(JSONObject message);
-        void onTyping(String conversationId, String userId, boolean typing);
+        /**
+         * avatarInitials/avatarUrl identify the typer visually. There is no
+         * name in the payload on purpose: group typing shows the avatar only.
+         */
+        void onTyping(String conversationId, String userId, String avatarInitials, String avatarUrl, boolean typing);
         void onPresence(String userId, boolean online);
         void onRead(String conversationId, String userId);
         void onConversationsChanged();
+        /** SendIt 3.0: reaction/edit/delete/pin happened in a conversation. */
+        default void onMessageEvent(String conversationId) { }
     }
 
     private static Realtime instance;
@@ -62,7 +68,24 @@ public final class Realtime {
         socket.on("typing", args -> {
             if (listener == null || args.length == 0) return;
             JSONObject o = (JSONObject) args[0];
-            listener.onTyping(o.optString("conversationId"), o.optString("userId"), o.optBoolean("isTyping"));
+            listener.onTyping(o.optString("conversationId"), o.optString("userId"),
+                    o.optString("avatarInitials"), o.optString("avatarUrl", null),
+                    o.optBoolean("isTyping"));
+        });
+        // 3.0 message events: the payloads are partial, so screens refetch.
+        for (String event : new String[]{"message:reaction", "message:edited",
+                "message:deleted", "message:pinned"}) {
+            socket.on(event, args -> {
+                if (listener == null || args.length == 0 || !(args[0] instanceof JSONObject)) return;
+                JSONObject o = (JSONObject) args[0];
+                JSONObject msg = o.optJSONObject("message");
+                String convId = o.optString("conversationId",
+                        msg == null ? "" : msg.optString("conversationId"));
+                listener.onMessageEvent(convId);
+            });
+        }
+        socket.on("conversation:updated", args -> {
+            if (listener != null) listener.onConversationsChanged();
         });
         socket.on("presence", args -> {
             if (listener == null || args.length == 0) return;

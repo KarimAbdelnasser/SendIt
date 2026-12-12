@@ -97,6 +97,33 @@ public final class Api {
         return body(http.newCall(req(path).get().build()).execute());
     }
 
+    private JSONObject patch(String path, JSONObject json) throws IOException {
+        if (transport != null) {
+            try { return new JSONObject(transport.send("PATCH", path, json)); }
+            catch (JSONException e) { throw new IOException("bad fixture"); }
+        }
+        RequestBody rb = RequestBody.create(json.toString(), MediaType.parse("application/json"));
+        return body(http.newCall(req(path).patch(rb).build()).execute());
+    }
+
+    private JSONObject delete(String path) throws IOException {
+        if (transport != null) {
+            try { return new JSONObject(transport.send("DELETE", path, null)); }
+            catch (JSONException e) { throw new IOException("bad fixture"); }
+        }
+        return body(http.newCall(req(path).delete().build()).execute());
+    }
+
+    private static JSONObject json(Object... kv) {
+        JSONObject o = new JSONObject();
+        try {
+            for (int i = 0; i + 1 < kv.length; i += 2) {
+                if (kv[i + 1] != null) o.put(String.valueOf(kv[i]), kv[i + 1]);
+            }
+        } catch (JSONException ignored) { }
+        return o;
+    }
+
     public JSONObject login(String identifier, String password) throws IOException {
         JSONObject json = new JSONObject();
         try {
@@ -126,13 +153,82 @@ public final class Api {
     }
 
     public JSONObject sendText(String conversationId, String text) throws IOException {
-        JSONObject json = new JSONObject();
-        try {
-            json.put("conversationId", conversationId);
-            json.put("type", "text");
-            json.put("text", text);
-        } catch (JSONException ignored) { }
-        return post("/api/messages", json);
+        return sendText(conversationId, text, null);
+    }
+
+    /** replyToMessageId may be null; the server snapshots the quote. */
+    public JSONObject sendText(String conversationId, String text, String replyToMessageId) throws IOException {
+        return post("/api/messages", json(
+                "conversationId", conversationId, "type", "text", "text", text,
+                "replyTo", replyToMessageId));
+    }
+
+    /* ------------------------------------------------ SendIt 3.0 messages */
+
+    /** Toggle/replace my reaction; same emoji again removes it. */
+    public JSONObject react(String messageId, String emoji) throws IOException {
+        return post("/api/messages/" + messageId + "/reactions", json("emoji", emoji));
+    }
+
+    /** Edit my own text message (server enforces the 15-minute window). */
+    public JSONObject editMessage(String messageId, String text) throws IOException {
+        return patch("/api/messages/" + messageId, json("text", text));
+    }
+
+    /** scope: "me" hides it for me, "everyone" empties it for the whole chat. */
+    public JSONObject deleteMessage(String messageId, String scope) throws IOException {
+        return delete("/api/messages/" + messageId + "?scope=" + scope);
+    }
+
+    public JSONObject forward(String messageId, String targetConversationId) throws IOException {
+        return post("/api/messages/" + messageId + "/forward", json("conversationId", targetConversationId));
+    }
+
+    public JSONObject pinMessage(String messageId, boolean pinned) throws IOException {
+        return post("/api/messages/" + messageId + "/pin", json("pinned", pinned));
+    }
+
+    public JSONObject starMessage(String messageId, boolean starred) throws IOException {
+        return post("/api/messages/" + messageId + "/star", json("starred", starred));
+    }
+
+    /** Global search across every conversation I am in. */
+    public JSONArray searchMessages(String q) throws IOException {
+        return get("/api/messages/search?q=" + Uri.encode(q)).optJSONArray("messages");
+    }
+
+    public JSONArray starredMessages() throws IOException {
+        return get("/api/messages/starred").optJSONArray("messages");
+    }
+
+    public JSONArray pinnedMessages(String conversationId) throws IOException {
+        return get("/api/conversations/" + conversationId + "/pinned").optJSONArray("messages");
+    }
+
+    /* ------------------------------------------- SendIt 3.0 chat state */
+
+    /**
+     * Per-user conversation state. Pass null for anything unchanged.
+     * mutedUntil is an ISO-8601 string, or "" to unmute.
+     */
+    public JSONObject conversationState(String conversationId, Boolean archived, Boolean pinned,
+                                        Boolean markedUnread, String mutedUntil) throws IOException {
+        JSONObject body = json("archived", archived, "pinned", pinned, "markedUnread", markedUnread);
+        if (mutedUntil != null) {
+            try { body.put("mutedUntil", mutedUntil.isEmpty() ? JSONObject.NULL : mutedUntil); }
+            catch (JSONException ignored) { }
+        }
+        return patch("/api/conversations/" + conversationId + "/state", body);
+    }
+
+    public JSONObject clearChat(String conversationId) throws IOException {
+        return post("/api/conversations/" + conversationId + "/clear", new JSONObject());
+    }
+
+    /** Privacy settings: lastSeen/online are "everyone"|"nobody". */
+    public JSONObject updateSettings(String lastSeen, String online, Boolean readReceipts) throws IOException {
+        return patch("/api/users/me/settings",
+                json("lastSeen", lastSeen, "online", online, "readReceipts", readReceipts));
     }
 
     public JSONObject upload(File file, String mime) throws IOException {

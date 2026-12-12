@@ -12,11 +12,16 @@ Everything needed to publish, prepared but not submitted, nothing paid.
   - `phone-1-signin.png` ... `phone-5-photo.png`: 1080x1920 (9:16), rendered from the real app by the Robolectric harness, not mocked up.
 
 ## Build artifacts
-Built from `android/` at versionCode 2, versionName 2.1, compileSdk and targetSdk 36 (Play's requirement for new apps), minSdk 24, signed with the release keystore.
+Android is native Java (no WebView), versionCode 6, versionName 3.0.0,
+compileSdk/targetSdk 36 (Play requires 35+ for new submissions), minSdk 24,
+release builds minified with resource shrinking. The Gradle wrapper is
+committed, so `./gradlew assembleDebug` / `bundleRelease` work from a clean
+clone with JDK 17 and the Android SDK.
 
-- AAB (the file Play wants): https://github.com/KarimAbdelnasser/SendIt/releases/download/v2.1/SendIt-2.1.aab
-- APK (sideload build for testers): https://github.com/KarimAbdelnasser/SendIt/releases/download/v2.1/SendIt-2.1.apk
-- Hashes are in the release notes and in `release-notes.md`. They are attached to the release rather than committed, so the repo stays free of binaries.
+Signing: copy `android/keystore.properties.example` to
+`android/keystore.properties` (gitignored) and point it at your upload
+keystore, or set the `SENDIT_*` environment variables. Without it, release
+builds compile unsigned; Play needs the AAB signed with your upload key.
 
 ## URLs the listing depends on
 - Privacy policy: https://sendit-u1c7.onrender.com/privacy (static HTML, no JavaScript)

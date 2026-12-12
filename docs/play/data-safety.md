@@ -22,13 +22,19 @@ Yes, it collects. It does **not** share data with third parties: there is no ana
 | Health and fitness | No | | | |
 | Contacts | No | The app never reads the address book | | |
 | Calendar | No | | | |
-| App activity, in-app search history | No third-party collection | In-conversation search runs on the server and is not retained separately | | `routes/conversations.js` search |
+| App activity, in-app search history | No third-party collection | Chat and message search run on the server against your own conversations and are not retained separately | | `routes/conversations.js`, `routes/messages.js` search |
+| Other user-generated content (reactions, replies, pins, stars) | Yes | App functionality: attached to the messages you interact with | Optional | `Message.reactions`, `replySnapshot`, `pinned`, `starredBy` |
 | Web browsing history | No | | | |
 | App diagnostics, crash logs | No | No crash reporting SDK is included | | `android/app/build.gradle` dependencies |
 | Device or other IDs | No | No advertising ID, no device identifier is read or stored | | |
 
 ## Is all data encrypted in transit?
-Yes. The app talks to the server over HTTPS and the socket runs over WSS; the server is served by Render with TLS. There is no plain-HTTP endpoint in production.
+Yes. The app talks to the server over HTTPS and the socket runs over WSS; the server is served by Render with TLS. There is no plain-HTTP endpoint in production, and the Android app refuses cleartext traffic entirely (`network_security_config.xml`, `usesCleartextTraffic=false`).
+
+## Permissions the Android app declares
+- `INTERNET`: talk to the server.
+- `RECORD_AUDIO`: voice notes, only while recording.
+- Photos use the system photo picker, which needs no permission. There is no notifications permission (no push yet), no location, no contacts.
 
 ## Do you provide a way for users to request that their data be deleted?
 Yes.

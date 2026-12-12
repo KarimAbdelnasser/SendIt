@@ -9,7 +9,10 @@ SendIt is a messaging application. This policy explains what it stores and why.
 - **Account:** your email address, username, display name, a bcrypt hash of your
   password, an optional bio and avatar, and when you were last online.
 - **Messages:** the text, photos and voice notes you send, who sent them, which
-  conversation they belong to, and their delivery and read state.
+  conversation they belong to, and their delivery and read state. That includes
+  reactions, reply quotes, edits, pins and stars, and your per-conversation
+  choices (archived, muted, pinned, cleared) and privacy settings (last seen,
+  online status, read receipts).
 - **Session:** a signed token held by your client so you stay signed in.
 
 We do not collect location, contacts, device identifiers or advertising data, and there

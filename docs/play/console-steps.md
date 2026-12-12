@@ -7,7 +7,7 @@ Nothing here has been done. This is the sequence for the moment the $25 is paid.
 - A payment card in your own name (prepaid cards are refused), US$25 one-time.
 - A photo ID and a proof of address in your name, for identity verification.
 - A real Android phone, for device verification.
-- The two files in `release/`: `SendIt-2.1.aab` (upload this) and `SendIt-2.1.apk` (for sideloading and testers).
+- A signed `SendIt-3.0.0.aab` built with YOUR upload key (see `android/keystore.properties.example`; Android Studio: Build > Generate Signed App Bundle, or `./gradlew bundleRelease` once `android/keystore.properties` exists). Play App Signing holds the real signing key; your keystore is the upload key. Back it up.
 
 ## 1. Create the developer account
 1. Go to play.google.com/console and sign in with the Google account.
@@ -45,7 +45,7 @@ Note on the content rating questionnaire: it asks whether the app allows users t
    - No tablet or Chromebook screenshots are required; the app is phone-first.
 
 ## 5. Testing track (mandatory for new personal accounts)
-1. Release, Testing, Internal testing: create a release, upload `SendIt-2.1.aab`, add release notes from `listing.md`.
+1. Release, Testing, Internal testing: create a release, upload `SendIt-3.0.0.aab`, add release notes from `listing.md`.
 2. Add testers: 12 Google accounts, opted in continuously for 14 days. This is a Play requirement for personal accounts created after November 2023 and it cannot be shortened.
 3. After 14 days, apply for production access from the dashboard and answer the questions about your testing.
 

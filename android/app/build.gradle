@@ -1,7 +1,22 @@
 plugins { id 'com.android.application' }
 
+// Release signing reads android/keystore.properties (gitignored) or the
+// SENDIT_* environment variables. No keystore and no password is ever
+// committed; see keystore.properties.example for how to make an upload key.
+def keystorePropsFile = rootProject.file('keystore.properties')
+def keystoreProps = new Properties()
+if (keystorePropsFile.exists()) {
+    keystoreProps.load(new FileInputStream(keystorePropsFile))
+}
+def signingValue = { String key, String env ->
+    System.getenv(env) ?: keystoreProps.getProperty(key)
+}
+def uploadKeystore = signingValue('storeFile', 'SENDIT_KEYSTORE')
+
 android {
   namespace 'app.sendit'
+  // Android 16. Google Play requires targetSdk 35+ for new submissions
+  // (since Aug 2025); 36 is current and accepted.
   compileSdk 36
 
   defaultConfig {
@@ -9,18 +24,16 @@ android {
     minSdk 24
     targetSdk 36
     versionCode 6
-    versionName '2.5'
+    versionName '3.0.0'
   }
 
-  // The keystore is never committed. Drop sendit-release.jks in app/ to sign.
-  def keystoreFile = file(System.getenv('SENDIT_KEYSTORE') ?: 'sendit-release.jks')
   signingConfigs {
     release {
-      if (keystoreFile.exists()) {
-        storeFile keystoreFile
-        storePassword System.getenv('SENDIT_KEYSTORE_PASSWORD') ?: 'sendit2026'
-        keyAlias System.getenv('SENDIT_KEY_ALIAS') ?: 'sendit'
-        keyPassword System.getenv('SENDIT_KEY_PASSWORD') ?: 'sendit2026'
+      if (uploadKeystore) {
+        storeFile file(uploadKeystore)
+        storePassword signingValue('storePassword', 'SENDIT_KEYSTORE_PASSWORD')
+        keyAlias signingValue('keyAlias', 'SENDIT_KEY_ALIAS') ?: 'sendit'
+        keyPassword signingValue('keyPassword', 'SENDIT_KEY_PASSWORD')
       }
     }
   }
@@ -28,8 +41,12 @@ android {
   buildTypes {
     debug { }
     release {
-      minifyEnabled false
-      if (keystoreFile.exists()) signingConfig signingConfigs.release
+      minifyEnabled true
+      shrinkResources true
+      proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+      // Only sign when Omar's upload key is configured; an unsigned release
+      // build still compiles so CI can verify it.
+      if (uploadKeystore) signingConfig signingConfigs.release
     }
   }
 

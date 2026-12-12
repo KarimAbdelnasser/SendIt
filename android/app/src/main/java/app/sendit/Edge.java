@@ -21,8 +21,9 @@ public final class Edge {
         WindowCompat.setDecorFitsSystemWindows(activity.getWindow(), false);
         WindowInsetsControllerCompat c =
                 WindowCompat.getInsetsController(activity.getWindow(), activity.getWindow().getDecorView());
-        c.setAppearanceLightStatusBars(false);
-        c.setAppearanceLightNavigationBars(false);
+        // Light theme needs dark system-bar icons, dark theme needs light ones.
+        c.setAppearanceLightStatusBars(!Theme.dark);
+        c.setAppearanceLightNavigationBars(!Theme.dark);
     }
 
     /** Pads one view's top by the status bar and another's bottom by the nav bar or the keyboard. */

@@ -16,9 +16,10 @@ public class WaveformView extends View {
         super(c);
         paint.setStrokeCap(Paint.Cap.ROUND);
         paint.setStrokeWidth(Theme.dp(c, 2.2f));
-        paint.setColor(0xCCFFFFFF);
+        paint.setColor(0xCCFFFFFF); // default; bubbles set their own
     }
 
+    public void setBarColor(int color) { paint.setColor(color); invalidate(); }
     public void setSeed(int seed, int bars) { this.seed = seed; this.bars = bars; invalidate(); }
     public void setProgress(float p) { this.progress = p; invalidate(); }
 
