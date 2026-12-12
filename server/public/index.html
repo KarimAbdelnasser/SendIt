@@ -1,159 +1,248 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" dir="ltr" data-theme="light">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<meta name="theme-color" content="#0C0C0E" />
+<meta name="theme-color" content="#f4f4f8" id="meta-theme" />
+<meta name="description" content="SendIt — messages that actually arrive. Text, photos and voice notes, live on web and Android." />
 <title>SendIt</title>
+<script>
+/* theme + language before first paint (no flash, correct RTL) */
+(function () {
+  try {
+    var theme = localStorage.getItem('sendit.theme') || 'system';
+    var dark = theme === 'dark' || (theme === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
+    document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+    var lang = localStorage.getItem('sendit.lang') || 'en';
+    document.documentElement.lang = lang;
+    document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+  } catch (e) { /* private mode */ }
+})();
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700;800&family=Inter:wght@400;500;600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" />
 <link rel="manifest" href="/manifest.webmanifest" />
 <link rel="icon" href="/icon-192.png" sizes="192x192" />
 <link rel="apple-touch-icon" href="/icon-192.png" />
 <link rel="stylesheet" href="/styles.css" />
-<link rel="stylesheet" href="/motion.css" />
 </head>
 <body>
-<div id="toast" class="toast" hidden></div>
+<div id="toasts" class="toasts" aria-live="polite"></div>
 
-<!-- AUTH -->
+<!-- ============================== AUTH ============================== -->
 <section id="auth" class="auth">
+  <div class="aurora" aria-hidden="true"><i class="blob b1"></i><i class="blob b2"></i><i class="blob b3"></i><i class="grain"></i></div>
   <div class="auth-shell">
     <aside class="auth-hero">
       <div class="brand">
         <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M3 17.5c5.6 0 8.4-4.3 13-9.5 3.2 5.8 6.5 9.5 13 9.5-4.3 2.6-8.6 3.4-13 3.4s-8.7-.8-13-3.4Z" fill="currentColor"/><path d="M8 24.5c4.6 1.3 11.4 1.3 16 0" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg></span>
         <span class="brand-name">SendIt</span>
+        <span class="brand-ver">3.0</span>
       </div>
 
       <div class="hero-copy">
-        <h1>Messages that<br /><em>actually arrive.</em></h1>
-        <p>One account for the web and the Android app. Text, photos and voice notes, with the same thread and the same read state on both.</p>
+        <h1 data-i18n-html="heroTitle">Messages that<br /><em>actually arrive.</em></h1>
+        <p data-i18n="heroSub">One account for the web and the Android app. Text, photos and voice notes — same thread, same read state, everywhere.</p>
+      </div>
+
+      <div class="hero-thread" aria-hidden="true">
+        <div class="ht-row theirs"><span class="ht-av g2">S</span><div class="ht-bubble" data-i18n="heroMsg1">Did the deploy land? 👀</div></div>
+        <div class="ht-row mine"><div class="ht-bubble" data-i18n="heroMsg2">Live. Reactions, pins, voice notes — all of it.</div></div>
+        <div class="ht-row theirs"><span class="ht-av g5">K</span><div class="ht-bubble ht-typing"><i></i><i></i><i></i></div><span class="ht-react">❤️ 2</span></div>
       </div>
 
       <ul class="hero-points">
-        <li><b>Live in the same second</b><span>Send on the phone, it is already open on the web.</span></li>
-        <li><b>Groups that behave</b><span>Member names, typing, receipts. No mystery states.</span></li>
-        <li><b>Yours to leave</b><span>Delete the account and the messages go with it.</span></li>
+        <li><b data-i18n="heroP1t">Live in the same second</b><span data-i18n="heroP1s">Send on the phone, it is already open on the web.</span></li>
+        <li><b data-i18n="heroP2t">Groups that behave</b><span data-i18n="heroP2s">Reactions, replies, pins, receipts. No mystery states.</span></li>
+        <li><b data-i18n="heroP3t">Yours to leave</b><span data-i18n="heroP3s">Delete the account and the messages go with it.</span></li>
       </ul>
-
       <span class="hero-foot">Karim Alaraby · 2026</span>
     </aside>
 
     <div class="auth-panel">
+      <div class="auth-tools">
+        <button id="auth-lang" class="pill-btn" type="button">العربية</button>
+        <button id="auth-theme" class="icon-btn glass" type="button" aria-label="Toggle theme"></button>
+      </div>
       <div class="auth-card">
-        <div class="wordmark"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 17.5c5.6 0 8.4-4.3 13-9.5 3.2 5.8 6.5 9.5 13 9.5-4.3 2.6-8.6 3.4-13 3.4s-8.7-.8-13-3.4Z" fill="currentColor"/><path d="M8 24.5c4.6 1.3 11.4 1.3 16 0" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg><b>SendIt</b></div>
-        <p class="tagline">Sign in to pick up where you left off.</p>
+        <div class="wordmark"><span class="mark"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 17.5c5.6 0 8.4-4.3 13-9.5 3.2 5.8 6.5 9.5 13 9.5-4.3 2.6-8.6 3.4-13 3.4s-8.7-.8-13-3.4Z" fill="currentColor"/><path d="M8 24.5c4.6 1.3 11.4 1.3 16 0" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg></span><b>SendIt</b></div>
+        <h2 id="auth-heading" data-i18n="welcomeBack">Welcome back</h2>
+        <p class="tagline" id="auth-tagline" data-i18n="signInSub">Sign in to pick up where you left off.</p>
 
         <div class="tabs" role="tablist">
-          <button class="tab active" data-tab="login" role="tab">Sign in</button>
-          <button class="tab" data-tab="register" role="tab">Create account</button>
+          <span class="tab-pill" id="tab-pill" aria-hidden="true"></span>
+          <button class="tab active" data-tab="login" role="tab" type="button" data-i18n="signIn">Sign in</button>
+          <button class="tab" data-tab="register" role="tab" type="button" data-i18n="createAccount">Create account</button>
         </div>
 
-        <form id="login-form" class="form">
-          <label>Email or username<input name="identifier" autocomplete="username" required /></label>
-          <label>Password<input name="password" type="password" autocomplete="current-password" required /></label>
-          <button class="primary" type="submit">Sign in</button>
-          <p class="error" data-error hidden></p>
+        <form id="login-form" class="form" novalidate>
+          <label class="field"><span data-i18n="emailOrUsername">Email or username</span>
+            <input name="identifier" autocomplete="username" required data-i18n-ph="emailOrUsernamePh" placeholder="you@example.com" /></label>
+          <label class="field"><span data-i18n="password">Password</span>
+            <span class="pw-wrap"><input name="password" type="password" autocomplete="current-password" required placeholder="••••••••" />
+            <button type="button" class="pw-toggle" data-pw aria-label="Show password"></button></span></label>
+          <button class="primary" type="submit"><span class="btn-label" data-i18n="signIn">Sign in</span><span class="spinner" hidden></span></button>
+          <p class="error" data-error hidden role="alert"></p>
         </form>
 
-        <form id="register-form" class="form" hidden>
-          <label>Name<input name="displayName" maxlength="40" required /></label>
-          <label>Username<input name="username" pattern="[a-zA-Z0-9_.]{3,24}" required /></label>
-          <label>Email<input name="email" type="email" required /></label>
-          <label>Password<input name="password" type="password" minlength="8" autocomplete="new-password" required /></label>
-          <button class="primary" type="submit">Create account</button>
-          <p class="error" data-error hidden></p>
+        <form id="register-form" class="form" hidden novalidate>
+          <label class="field"><span data-i18n="displayName">Name</span>
+            <input name="displayName" maxlength="40" autocomplete="name" required data-i18n-ph="namePh" placeholder="Your name" /></label>
+          <label class="field"><span data-i18n="username">Username</span>
+            <input name="username" pattern="[a-zA-Z0-9_.]{3,24}" autocomplete="username" required placeholder="karim.dev" />
+            <small class="hint" data-i18n="usernameHint">3–24 letters, numbers, dots or underscores.</small></label>
+          <label class="field"><span data-i18n="email">Email</span>
+            <input name="email" type="email" autocomplete="email" required placeholder="you@example.com" /></label>
+          <label class="field"><span data-i18n="password">Password</span>
+            <span class="pw-wrap"><input name="password" type="password" minlength="8" autocomplete="new-password" required placeholder="••••••••" />
+            <button type="button" class="pw-toggle" data-pw aria-label="Show password"></button></span>
+            <small class="hint" data-i18n="passwordHint">At least 8 characters.</small></label>
+          <button class="primary" type="submit"><span class="btn-label" data-i18n="createAccount">Create account</span><span class="spinner" hidden></span></button>
+          <p class="error" data-error hidden role="alert"></p>
         </form>
+        <p class="auth-legal"><a href="/privacy.html" data-i18n="privacy">Privacy</a> · <a href="/account-deletion.html" data-i18n="deleteAccountLink">Delete account</a></p>
       </div>
     </div>
   </div>
 </section>
 
-<!-- APP -->
+<!-- ============================== APP ============================== -->
 <section id="app" class="app" hidden>
-  <aside class="sidebar">
-    <header class="sidebar-head">
-      <div class="wordmark"><span class="mark"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 17.5c5.6 0 8.4-4.3 13-9.5 3.2 5.8 6.5 9.5 13 9.5-4.3 2.6-8.6 3.4-13 3.4s-8.7-.8-13-3.4Z" fill="currentColor"/><path d="M8 24.5c4.6 1.3 11.4 1.3 16 0" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg></span><b>SendIt</b></div>
-      <div class="sidebar-actions">
-        <button id="me-button" class="avatar-btn" title="Your profile" aria-label="Your profile"><span class="avatar" id="me-avatar"></span></button>
-        <button id="new-chat" class="icon-btn solid" title="New message" aria-label="New message"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+  <!-- rail -->
+  <nav class="rail" aria-label="Primary">
+    <span class="rail-logo" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M3 17.5c5.6 0 8.4-4.3 13-9.5 3.2 5.8 6.5 9.5 13 9.5-4.3 2.6-8.6 3.4-13 3.4s-8.7-.8-13-3.4Z" fill="currentColor"/><path d="M8 24.5c4.6 1.3 11.4 1.3 16 0" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg></span>
+    <div class="rail-nav">
+      <button class="rail-btn active" data-view="chats" type="button"><span class="rail-ico" data-icon="chats"></span><span class="rail-label" data-i18n="chats">Chats</span><span class="rail-badge" id="rail-unread" hidden></span></button>
+      <button class="rail-btn" data-view="starred" type="button"><span class="rail-ico" data-icon="star"></span><span class="rail-label" data-i18n="starred">Starred</span></button>
+      <button class="rail-btn" data-view="archived" type="button"><span class="rail-ico" data-icon="archive"></span><span class="rail-label" data-i18n="archived">Archived</span></button>
+      <button class="rail-btn" id="rail-settings" type="button"><span class="rail-ico" data-icon="gear"></span><span class="rail-label" data-i18n="settings">Settings</span></button>
+    </div>
+    <button id="me-button" class="rail-me" type="button"><span class="avatar" id="me-avatar"></span><span class="rail-label" data-i18n="profile">Profile</span></button>
+  </nav>
+
+  <!-- list panel -->
+  <aside class="panel" id="panel">
+    <header class="panel-head">
+      <h2 id="panel-title" data-i18n="chats">Chats</h2>
+      <div class="panel-actions">
+        <button id="new-group" class="icon-btn" type="button" data-icon="group"></button>
+        <button id="new-chat" class="icon-btn solid" type="button" data-icon="compose"></button>
       </div>
     </header>
-    <div class="sidebar-search">
-      <svg class="search-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg>
-      <input id="conversation-search" placeholder="Search conversations" aria-label="Search conversations" />
+    <div class="panel-search" id="panel-search">
+      <span class="search-ico" data-icon="search"></span>
+      <input id="conversation-search" autocomplete="off" data-i18n-ph="searchPh" placeholder="Search chats & messages" aria-label="Search" />
+      <kbd class="search-kbd">⌘K</kbd>
+      <button id="search-clear" class="icon-btn tiny" type="button" hidden data-icon="x"></button>
     </div>
-    <ul id="conversation-list" class="conversation-list"></ul>
-    <div id="conversation-empty" class="empty-hint" hidden>No conversations yet. Tap + to start one.</div>
+    <div class="chips" id="filter-chips" role="tablist">
+      <button class="chip-filter active" data-filter="all" type="button" data-i18n="all">All</button>
+      <button class="chip-filter" data-filter="unread" type="button" data-i18n="unread">Unread</button>
+      <button class="chip-filter" data-filter="groups" type="button" data-i18n="groups">Groups</button>
+    </div>
+    <div id="panel-scroll" class="panel-scroll">
+      <ul id="conversation-list" class="conversation-list"></ul>
+      <div id="panel-empty" class="empty-state" hidden></div>
+    </div>
   </aside>
 
+  <!-- conversation -->
   <main class="chat" id="chat">
     <div class="chat-placeholder" id="chat-placeholder">
       <div class="placeholder-inner">
-        <div class="placeholder-mark"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 17.5c5.6 0 8.4-4.3 13-9.5 3.2 5.8 6.5 9.5 13 9.5-4.3 2.6-8.6 3.4-13 3.4s-8.7-.8-13-3.4Z" fill="currentColor"/><path d="M8 24.5c4.6 1.3 11.4 1.3 16 0" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg></div>
-        <h2>Nothing open</h2>
-        <p>Pick a conversation on the left, or start one. Everything you send here lands on the Android app in the same second.</p>
+        <div class="placeholder-art" aria-hidden="true">
+          <span class="pa-bubble pa-1"></span><span class="pa-bubble pa-2"></span>
+          <span class="pa-mark"><svg viewBox="0 0 32 32"><path d="M3 17.5c5.6 0 8.4-4.3 13-9.5 3.2 5.8 6.5 9.5 13 9.5-4.3 2.6-8.6 3.4-13 3.4s-8.7-.8-13-3.4Z" fill="currentColor"/><path d="M8 24.5c4.6 1.3 11.4 1.3 16 0" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg></span>
+        </div>
+        <h2 data-i18n="nothingOpen">Nothing open</h2>
+        <p data-i18n="nothingOpenSub">Pick a conversation, or start one. Everything you send here lands on the Android app in the same second.</p>
+        <button class="primary auto" id="placeholder-new" type="button" data-i18n="newMessage">New message</button>
       </div>
     </div>
 
     <div class="chat-body" id="chat-body" hidden>
       <header class="chat-head">
-        <button class="icon-btn back" id="back" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg></button>
-        <span class="avatar" id="peer-avatar"></span>
-        <div class="chat-head-text">
-          <strong id="peer-name">—</strong>
-          <span id="peer-sub" class="peer-sub"></span>
-        </div>
+        <button class="icon-btn back" id="back" type="button" data-icon="back"></button>
+        <button class="head-id" id="head-id" type="button">
+          <span class="avatar-wrap"><span class="avatar" id="peer-avatar"></span><span class="presence-dot" id="peer-presence" hidden></span></span>
+          <span class="chat-head-text"><strong id="peer-name">—</strong><span id="peer-sub" class="peer-sub"></span></span>
+        </button>
         <div class="chat-head-actions">
-          <button id="chat-search-toggle" class="icon-btn" title="Search in conversation" aria-label="Search in conversation"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4-4"/></svg></button>
-          <button id="chat-info" class="icon-btn" title="Conversation info" aria-label="Conversation info"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><path d="M12 11v5M12 8h.01"/></svg></button>
+          <button id="chat-search-toggle" class="icon-btn" type="button" data-icon="search"></button>
+          <button id="chat-info" class="icon-btn" type="button" data-icon="info"></button>
+          <button id="chat-menu" class="icon-btn" type="button" data-icon="dots"></button>
         </div>
       </header>
 
       <div class="chat-search" id="chat-search" hidden>
-        <input id="chat-search-input" placeholder="Search this conversation" />
-        <button id="chat-search-close" class="icon-btn" aria-label="Close search">×</button>
+        <span class="search-ico" data-icon="search"></span>
+        <input id="chat-search-input" autocomplete="off" data-i18n-ph="searchInChatPh" placeholder="Search in this conversation" />
+        <span id="chat-search-count" class="search-count"></span>
+        <button id="chat-search-prev" class="icon-btn tiny" type="button" data-icon="chevUp"></button>
+        <button id="chat-search-next" class="icon-btn tiny" type="button" data-icon="chevDown"></button>
+        <button id="chat-search-close" class="icon-btn tiny" type="button" data-icon="x"></button>
       </div>
-      <div id="chat-search-results" class="chat-search-results" hidden></div>
 
-      <div class="messages" id="messages"></div>
+      <button class="pinned-bar" id="pinned-bar" type="button" hidden>
+        <span class="pinned-ico" data-icon="pin"></span>
+        <span class="pinned-text"><b data-i18n="pinnedMessage">Pinned message</b><span id="pinned-preview"></span></span>
+        <span class="pinned-count" id="pinned-count"></span>
+      </button>
 
-      <div class="typing-row" id="typing-row" hidden></div>
+      <div class="messages-wrap">
+        <div class="messages" id="messages" role="log" aria-live="off"></div>
+        <button id="scroll-fab" class="scroll-fab" type="button" hidden><span data-icon="chevDown"></span><span class="fab-badge" id="fab-badge" hidden></span></button>
+      </div>
 
-      <form class="composer" id="composer">
-        <div class="composer-field">
-          <button type="button" id="attach" class="icon-btn" title="Send a photo" aria-label="Send a photo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 16l5-5 4 4 3-3 4 4"/><rect x="3" y="4" width="18" height="16" rx="3"/></svg></button>
-          <input type="file" id="file-input" accept="image/*" hidden />
-          <textarea id="message-input" rows="1" placeholder="Message" autocomplete="off"></textarea>
-          <button type="button" id="record" class="icon-btn" title="Record a voice message" aria-label="Record a voice message"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg></button>
+      <div class="composer-zone">
+        <div class="composer-banner" id="composer-banner" hidden>
+          <span class="banner-bar"></span>
+          <span class="banner-text"><b id="banner-title"></b><span id="banner-preview"></span></span>
+          <button id="banner-cancel" class="icon-btn tiny" type="button" data-icon="x"></button>
         </div>
-        <button type="submit" class="send-btn" id="send" aria-label="Send">Send</button>
-      </form>
-      <div class="recording-bar" id="recording-bar" hidden>
-        <span class="rec-dot"></span>
-        <span id="rec-time">0:00</span>
-        <button type="button" id="rec-cancel" class="ghost">Cancel</button>
-        <button type="button" id="rec-stop" class="primary small">Send voice note</button>
+        <div class="attach-preview" id="attach-preview" hidden>
+          <img id="attach-img" alt="" />
+          <span class="attach-meta"><b id="attach-name"></b><span data-i18n="addCaption">Add a caption below, then send</span></span>
+          <button id="attach-remove" class="icon-btn tiny" type="button" data-icon="x"></button>
+        </div>
+        <div class="emoji-picker" id="emoji-picker" hidden></div>
+        <form class="composer" id="composer">
+          <div class="composer-field">
+            <button type="button" id="emoji-btn" class="icon-btn" data-icon="smile"></button>
+            <textarea id="message-input" rows="1" autocomplete="off" data-i18n-ph="messagePh" placeholder="Message"></textarea>
+            <button type="button" id="attach" class="icon-btn" data-icon="clip"></button>
+            <input type="file" id="file-input" accept="image/*" hidden />
+          </div>
+          <button type="submit" class="send-btn" id="send" aria-label="Send">
+            <span class="send-ico mic" data-icon="mic"></span>
+            <span class="send-ico plane" data-icon="send"></span>
+          </button>
+        </form>
+        <div class="recording-bar" id="recording-bar" hidden>
+          <button type="button" id="rec-cancel" class="icon-btn rec-trash" data-icon="trash"></button>
+          <span class="rec-dot"></span><span id="rec-time">0:00</span>
+          <span class="rec-wave" id="rec-wave" aria-hidden="true"></span>
+          <span class="rec-hint" data-i18n="recordingHint">Recording…</span>
+          <button type="button" id="rec-stop" class="send-btn recording" data-icon="send"></button>
+        </div>
       </div>
     </div>
   </main>
+
+  <!-- info panel -->
+  <aside class="info-panel" id="info-panel" hidden></aside>
 </section>
 
-<!-- NEW CHAT / GROUP / PROFILE MODALS -->
-<div class="modal" id="modal" hidden>
-  <div class="modal-card">
-    <header class="modal-head">
-      <h3 id="modal-title">New message</h3>
-      <button class="icon-btn" id="modal-close" aria-label="Close">×</button>
-    </header>
-    <div class="modal-body" id="modal-body"></div>
-  </div>
-</div>
+<!-- modal / menu / lightbox roots -->
+<div class="modal" id="modal" hidden><div class="modal-card" role="dialog" aria-modal="true">
+  <header class="modal-head"><h3 id="modal-title"></h3><button class="icon-btn" id="modal-close" type="button" data-icon="x"></button></header>
+  <div class="modal-body" id="modal-body"></div>
+</div></div>
+<div id="menu-root"></div>
+<div id="lightbox-root"></div>
 
 <script src="/socket.io/socket.io.js"></script>
 <script src="/app.js" type="module"></script>
-<script src="/motion.js" type="module"></script>
-<script src="/polish.js" type="module"></script>
 </body>
 </html>

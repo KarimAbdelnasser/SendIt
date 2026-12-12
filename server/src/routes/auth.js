@@ -31,7 +31,7 @@ router.post('/register', async (req, res) => {
       passwordHash: await hashPassword(password),
     });
 
-    return res.status(201).json({ token: signToken(user), user: user.toPublic() });
+    return res.status(201).json({ token: signToken(user), user: user.toPublic(user._id) });
   } catch (err) {
     if (err && err.code === 11000) return res.status(409).json({ error: 'That email or username is already registered.' });
     console.error('[auth/register]', err);
@@ -53,7 +53,7 @@ router.post('/login', async (req, res) => {
 
     user.lastSeenAt = new Date();
     await user.save();
-    return res.json({ token: signToken(user), user: user.toPublic() });
+    return res.json({ token: signToken(user), user: user.toPublic(user._id) });
   } catch (err) {
     console.error('[auth/login]', err);
     return res.status(500).json({ error: 'Could not sign in.' });
@@ -61,12 +61,12 @@ router.post('/login', async (req, res) => {
 });
 
 router.get('/me', requireAuth, (req, res) => {
-  res.json({ user: req.user.toPublic() });
+  res.json({ user: req.user.toPublic(req.user._id) });
 });
 
 router.post('/password', requireAuth, async (req, res) => {
-  const current = String(req.body.currentPassword || '');
-  const next = String(req.body.newPassword || '');
+  const current = String((req.body||{}).currentPassword || '');
+  const next = String((req.body||{}).newPassword || '');
   if (next.length < 8) return res.status(400).json({ error: 'New password must be at least 8 characters.' });
   const ok = await verifyPassword(current, req.user.passwordHash);
   if (!ok) return res.status(401).json({ error: 'Current password is wrong.' });

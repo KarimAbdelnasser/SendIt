@@ -5,6 +5,12 @@ const memberSchema = new mongoose.Schema({
   role: { type: String, enum: ['owner', 'member'], default: 'member' },
   joinedAt: { type: Date, default: Date.now },
   lastReadAt: { type: Date, default: null },
+  // Per-user conversation state (SendIt 3.0), additive.
+  archivedAt: { type: Date, default: null },
+  mutedUntil: { type: Date, default: null },
+  pinnedAt: { type: Date, default: null },
+  markedUnread: { type: Boolean, default: false },
+  clearedAt: { type: Date, default: null },
 }, { _id: false });
 
 const lastMessageSchema = new mongoose.Schema({
