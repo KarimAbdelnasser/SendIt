@@ -1,0 +1,5 @@
+{"messages":[
+ {"id":"p1","conversationId":"c1","senderId":"u1","type":"text","text":"Here is the shot from this morning.","createdAt":"2026-12-12T01:30:00.000Z"},
+ {"id":"p2","conversationId":"c1","senderId":"u1","type":"image","text":"","createdAt":"2026-12-12T01:30:20.000Z","media":{"url":"/api/media/photo1","mime":"image/jpeg"}},
+ {"id":"p3","conversationId":"c1","senderId":"u2","type":"text","text":"That is the one. Use it.","createdAt":"2026-12-12T01:31:00.000Z"}
+]}

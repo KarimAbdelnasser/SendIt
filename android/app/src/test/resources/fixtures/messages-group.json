@@ -1,0 +1,6 @@
+{"messages":[
+ {"id":"g1","conversationId":"c2","senderId":"u2","type":"text","text":"Saturday works for me.","createdAt":"2026-12-12T01:10:00.000Z"},
+ {"id":"g2","conversationId":"c2","senderId":"u3","type":"text","text":"Same. I will book the table.","createdAt":"2026-12-12T01:11:00.000Z"},
+ {"id":"g3","conversationId":"c2","senderId":"u3","type":"text","text":"Eight o'clock, six people.","createdAt":"2026-12-12T01:11:20.000Z"},
+ {"id":"g4","conversationId":"c2","senderId":"u1","type":"text","text":"Perfect. I will send the address to everyone.","createdAt":"2026-12-12T01:12:00.000Z"}
+]}

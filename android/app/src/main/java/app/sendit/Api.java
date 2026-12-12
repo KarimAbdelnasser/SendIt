@@ -29,6 +29,9 @@ public final class Api {
 
     public static void setTransport(Transport t) { transport = t; }
 
+    /** True when the harness is answering instead of the network. */
+    public static boolean testMode() { return transport != null; }
+
     private final OkHttpClient http;
     private final Session session;
     private String base;

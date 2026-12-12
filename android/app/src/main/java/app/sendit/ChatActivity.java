@@ -383,6 +383,16 @@ public class ChatActivity extends AppCompatActivity implements Realtime.Listener
     }
 
     private void loadImage(ImageView iv, String url) {
+        if (Api.testMode()) {
+            int w = Theme.dp(this, 220), h = Theme.dp(this, 150);
+            Bitmap bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+            android.graphics.Canvas c = new android.graphics.Canvas(bmp);
+            android.graphics.Paint p = new android.graphics.Paint();
+            p.setShader(new android.graphics.LinearGradient(0, 0, w, h, 0xFF2F6FE4, 0xFF1B2330, android.graphics.Shader.TileMode.CLAMP));
+            c.drawRect(0, 0, w, h, p);
+            iv.setImageBitmap(bmp);
+            return;
+        }
         new Thread(() -> {
             try {
                 okhttp3.Request req = new okhttp3.Request.Builder().url(url).build();
