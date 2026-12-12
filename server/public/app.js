@@ -410,6 +410,7 @@ function renderMessages() {
     let inner = '';
     if (conv.type === 'group' && !mine && !sameAsPrev) inner += `<div class="sender">${escapeHtml(sender ? sender.displayName : 'Unknown')}</div>`;
     if (msg.type === 'image' && msg.media) {
+      d.classList.add('has-media');
       inner += `<img class="attachment" src="${mediaUrl(msg.media.url)}" alt="Photo" data-full="${mediaUrl(msg.media.url)}" />`;
     } else if (msg.type === 'voice' && msg.media) {
       const secs = Math.max(1, Math.round((msg.media.durationMs || 1000) / 1000));

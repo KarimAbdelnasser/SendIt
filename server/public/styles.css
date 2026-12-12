@@ -281,7 +281,10 @@ button { cursor: pointer; }
 .msg .ticks { display: inline-flex; align-items: center; }
 .msg .ticks svg { width: 15px; height: 11px; }
 .msg .ticks.read svg { color: #BFE4FF; }
-.msg img.attachment { max-width: 330px; max-height: 340px; border-radius: var(--r-md); display: block; cursor: zoom-in; background: var(--ink-4); }
+.msg img.attachment { max-width: min(330px, 100%); height: auto; max-height: 340px; border-radius: var(--r-md); display: block; cursor: zoom-in; background: var(--ink-4); }
+.msg.has-media { padding: 5px; }
+.msg.has-media .meta { padding: 2px 7px 1px; }
+.msg.has-media .body { padding: 4px 8px 0; }
 
 /* voice note */
 .voice { display: flex; align-items: center; gap: 11px; min-width: 210px; padding: 2px 0; }
