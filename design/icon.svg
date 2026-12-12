@@ -7,6 +7,7 @@
       <stop offset="0" stop-color="#6fa8ff"/><stop offset="1" stop-color="#2f6fe4"/>
     </linearGradient>
   </defs>
+  <rect width="512" height="512" fill="#0F1115"/>
   <rect width="512" height="512" rx="112" fill="url(#bg)"/>
   <path d="M48 280c90 0 134-69 208-152 51 93 104 152 208 152-69 42-138 54-208 54s-139-12-208-54Z" fill="url(#dove)"/>
   <path d="M128 392c74 21 182 21 256 0" stroke="#6fa8ff" stroke-width="26" stroke-linecap="round" fill="none" opacity=".85"/>
