@@ -16,7 +16,7 @@ const shot = async (page, name) => {
   await start();
   const base = 'http://127.0.0.1:8099';
 
-  const browser = await chromium.launch({
+  const browser = await chromium.launch({ executablePath: '/usr/bin/google-chrome', 
     args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--autoplay-policy=no-user-gesture-required'],
   });
 
