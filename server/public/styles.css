@@ -405,7 +405,7 @@ svg{display:block}
 .msg-row .row-avatar{width:29px;height:29px;font-size:10.5px;flex:none;margin-bottom:1px}
 .msg-row .row-avatar.ghost-av{visibility:hidden}
 .msg{max-width:min(540px,100%);width:fit-content;padding:8px 12px 6px;border-radius:var(--r-lg);position:relative;
-  overflow-wrap:break-word;box-shadow:var(--shadow-bubble);min-width:64px}
+  overflow-wrap:break-word;box-shadow:var(--shadow-bubble);min-width:104px}
 .msg.enter{animation:msg-in var(--med) var(--spring) both}
 .msg-row.mine .msg.enter{transform-origin:bottom right}
 .msg-row.theirs .msg.enter{transform-origin:bottom left}

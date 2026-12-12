@@ -1,6 +1,6 @@
 /* SendIt 3.0 service worker — push + offline app shell.
    Bump CACHE_VERSION whenever the shell changes. */
-const CACHE_VERSION = 'sendit-v3.0.1';
+const CACHE_VERSION = 'sendit-v3.0.2';
 const SHELL = ['/', '/index.html', '/styles.css', '/app.js', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png'];
 
 self.addEventListener('install', (event) => {
