@@ -38,6 +38,10 @@ app.use('/api/media', mediaRoutes);
 app.use('/api/push', pushRoutes.router);
 
 app.use(express.static(path.join(__dirname, '..', 'public'), { extensions: ['html'] }));
+
+// Play requires a public web resource for account deletion and a readable policy.
+app.get('/privacy', (req, res) => res.sendFile(path.join(__dirname, '..', 'public', 'privacy.html')));
+app.get('/account-deletion', (req, res) => res.sendFile(path.join(__dirname, '..', 'public', 'account-deletion.html')));
 app.get('*', (req, res, next) => {
   if (req.path.startsWith('/api/')) return next();
   return res.sendFile(path.join(__dirname, '..', 'public', 'index.html'));

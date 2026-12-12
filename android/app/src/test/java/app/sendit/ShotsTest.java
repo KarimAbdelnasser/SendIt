@@ -26,12 +26,12 @@ import static org.junit.Assert.assertTrue;
 
 /** Renders every screen at phone size and writes PNGs, so the UI is looked at, not assumed. */
 @RunWith(RobolectricTestRunner.class)
-@Config(sdk = 34, qualifiers = "w411dp-h891dp-xxhdpi")
+@Config(sdk = 34, qualifiers = "w411dp-h731dp-xxhdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 public class ShotsTest {
 
     private static final int W = 1080;
-    private static final int H = 2340;
+    private static final int H = 1920;
     private static String messagesFixture = "messages.json";
 
     private String fixture(String name) {
