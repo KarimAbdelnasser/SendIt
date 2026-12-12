@@ -54,6 +54,7 @@ public class ChatActivity extends AppCompatActivity implements Realtime.Listener
     private LinearLayout header;
     private LinearLayout composer;
     private boolean sendExpanded = false;
+    private TextView nameView;
     private String groupNames = "";
     private String peerLastSeen = "";
     private LinearLayout messages;
@@ -133,6 +134,7 @@ public class ChatActivity extends AppCompatActivity implements Realtime.Listener
         titles.setOrientation(LinearLayout.VERTICAL);
         titles.setPadding(Theme.dp(this, 12), 0, 0, 0);
         TextView name = Ui.label(this, title == null ? "Conversation" : title, 16.5f, Theme.TEXT, true);
+        nameView = name;
         name.setLetterSpacing(-0.02f);
         titles.addView(name);
         subtitle = Ui.label(this, "", 12.5f, Theme.MUTED, false);
@@ -149,6 +151,7 @@ public class ChatActivity extends AppCompatActivity implements Realtime.Listener
         messages.setOrientation(LinearLayout.VERTICAL);
         messages.setPadding(Theme.dp(this, 12), Theme.dp(this, 12), Theme.dp(this, 12), Theme.dp(this, 12));
         scroller.addView(messages);
+        scroller.setOnScrollChangeListener((v, sx, sy, ox, oy) -> condense(sy));
         root.addView(scroller, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
         recordingBar = new LinearLayout(this);
@@ -224,6 +227,18 @@ public class ChatActivity extends AppCompatActivity implements Realtime.Listener
         root.addView(composer);
         syncSend(false);
         return root;
+    }
+
+    /** The web header condenses as the thread scrolls; here the scroll drives the same shrink. */
+    private void condense(int scrollY) {
+        if (header == null || subtitle == null) return;
+        float t = Math.min(1f, Math.max(0f, scrollY / 64f));
+        int top = Math.round(Theme.dp(this, 9) * (1 - t) + Theme.dp(this, 5) * t);
+        int bottom = Math.round(Theme.dp(this, 9) * (1 - t) + Theme.dp(this, 5) * t);
+        header.setPadding(Theme.dp(this, 10), top, Theme.dp(this, 12), bottom);
+        subtitle.setAlpha(1f - t);
+        subtitle.setVisibility(t > 0.96f ? View.GONE : View.VISIBLE);
+        if (nameView != null) nameView.setTextSize(16.5f - 1.5f * t);
     }
 
     /* ------------------------------------------------------------- loading */
