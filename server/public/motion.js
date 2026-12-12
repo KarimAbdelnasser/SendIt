@@ -815,19 +815,34 @@ function sheetMotion() {
     modal.style.background = '';
   };
 
+  // A tap must still be a tap: capture the pointer only once the finger has
+  // actually travelled, otherwise every row inside the sheet swallows its click.
+  let armed = false;
+  let armedX = 0;
+  let armedId = null;
   card.addEventListener('pointerdown', (ev) => {
     if (!window.matchMedia('(max-width: 720px)').matches) return;
-    if (ev.target.closest('button, input, a, textarea')) return;
-    dragging = true;
+    if (ev.target.closest('button, input, a, textarea, label, select')) return;
+    armed = true;
+    armedX = ev.clientX;
+    armedId = ev.pointerId;
     startY = ev.clientY;
     y = 0;
     prev = 0;
     velocity = 0;
+    dragging = false;
     lastMove = performance.now();
-    card.setPointerCapture(ev.pointerId);
-    card.style.transition = 'none';
   });
   card.addEventListener('pointermove', (ev) => {
+    if (armed && !dragging) {
+      const dy0 = ev.clientY - startY;
+      const dx0 = ev.clientX - armedX;
+      if (Math.abs(dy0) < 9 || Math.abs(dy0) <= Math.abs(dx0)) return;
+      dragging = true;
+      armed = false;
+      card.setPointerCapture(armedId);
+      card.style.transition = 'none';
+    }
     if (!dragging) return;
     const dy = ev.clientY - startY;
     y = dy > 0 ? dy : dy * 0.18; // rubber band upward
@@ -839,6 +854,7 @@ function sheetMotion() {
     setY(y);
   });
   const end = () => {
+    armed = false;
     if (!dragging) return;
     dragging = false;
     card.style.transition = '';

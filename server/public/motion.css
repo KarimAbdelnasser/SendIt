@@ -109,10 +109,10 @@
 .composer.has-text .send-btn { pointer-events: auto; padding: 0 16px; gap: 7px; box-shadow: 0 10px 26px rgba(124,92,255,.42); }
 .composer.has-text .send-btn .send-label { max-width: 60px; opacity: 1; transform: none; }
 .composer.is-empty .send-btn {
-  background: transparent; color: var(--muted); box-shadow: none; border: 0;
-  min-width: 0; width: 0; padding: 0; opacity: 0; transform: scale(.4); pointer-events: none;
+  background: var(--grad); color: #fff; box-shadow: 0 8px 20px rgba(124,92,255,.3); border: 0;
+  min-width: 46px; width: 46px; padding: 0; opacity: 1; transform: none; pointer-events: auto;
 }
-.composer.is-empty .send-btn .send-icon { opacity: 0; }
+.composer.is-empty .send-btn .send-icon { opacity: 1; }
 .composer #record { transition: width 360ms cubic-bezier(.34,1.56,.64,1), opacity 240ms var(--ease), transform 360ms cubic-bezier(.34,1.56,.64,1), margin 360ms var(--ease); }
 .composer.has-text #record { width: 0; padding: 0; opacity: 0; transform: scale(.4); margin-left: -8px; pointer-events: none; overflow: hidden; }
 .composer.focused textarea { box-shadow: 0 0 0 3px rgba(124,92,255,.13), 0 10px 30px rgba(0,0,0,.25); }
@@ -158,8 +158,10 @@
   .modal { align-items: flex-end; padding: 0; }
   .modal-card {
     max-width: none; border-radius: var(--r-xl) var(--r-xl) 0 0; max-height: 88vh;
-    touch-action: none; will-change: transform;
+    touch-action: auto; will-change: transform; display: flex; flex-direction: column;
   }
+  .modal-head { touch-action: none; }
+  .modal-body { touch-action: pan-y; min-height: 0; -webkit-overflow-scrolling: touch; }
   .modal-card::before {
     content: ""; position: absolute; top: 8px; left: 50%; transform: translateX(-50%);
     width: 42px; height: 4px; border-radius: 99px; background: rgba(255,255,255,.22);

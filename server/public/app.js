@@ -89,6 +89,16 @@ async function api(path, { method = 'GET', body, form } = {}) {
 }
 
 /* ------------------------------------------------------------------- auth */
+function resetAuthForms() {
+  for (const id of ['login-form', 'register-form']) {
+    const form = el(id);
+    if (!form) continue;
+    form.reset();
+    const err = form.querySelector('[data-error]');
+    if (err) err.hidden = true;
+  }
+}
+
 function showAuth() {
   el('auth').hidden = false;
   el('app').hidden = true;
@@ -102,6 +112,7 @@ function showApp() {
 document.querySelectorAll('.tab').forEach((tab) => {
   tab.addEventListener('click', () => {
     document.querySelectorAll('.tab').forEach((t) => t.classList.toggle('active', t === tab));
+    resetAuthForms();
     el('login-form').hidden = tab.dataset.tab !== 'login';
     el('register-form').hidden = tab.dataset.tab !== 'register';
   });
@@ -158,6 +169,7 @@ async function beginSession({ token, user }) {
 }
 
 function signOut() {
+  resetAuthForms();
   localStorage.removeItem('sendit.token');
   store.token = null;
   store.me = null;
@@ -277,7 +289,10 @@ function renderConversations() {
     const main = document.createElement('div');
     main.className = 'conv-main';
     const online = conv.type === 'direct' && conv.members.find((m) => m.id === conv.otherUserId)?.online;
-    main.innerHTML = `<div class="conv-name">${escapeHtml(conv.title)}${conv.type === 'group' ? ' <small style="color:var(--muted);font-weight:500">· ' + conv.members.length + '</small>' : ''}${online ? ' <span class="dot-online"></span>' : ''}</div>
+    const memberChip = conv.type === 'group'
+      ? `<span class="member-chip" title="${conv.members.length} members"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="8" r="3.2"/><path d="M5 20c1.6-3.4 4-5 7-5s5.4 1.6 7 5"/></svg>${conv.members.length}</span>`
+      : '';
+    main.innerHTML = `<div class="conv-name"><span class="conv-title-text">${escapeHtml(conv.title)}</span>${online ? '<span class="dot-online"></span>' : ''}${memberChip}</div>
       <div class="conv-preview">${conv.lastMessage ? (conv.lastMessage.senderId === store.me.id ? 'You: ' : '') + escapeHtml(conv.lastMessage.text || '') : 'No messages yet'}</div>`;
     const side = document.createElement('div');
     side.className = 'conv-side';
@@ -702,11 +717,13 @@ el('new-chat').addEventListener('click', () => {
 el('me-button').addEventListener('click', () => {
   openModal('Your profile', (body) => {
     body.innerHTML = `
-      <div style="display:flex;gap:14px;align-items:center">
+      <div class="photo-field">
         <span class="avatar lg" id="profile-avatar"></span>
-        <div class="form" style="flex:1">
-          <input id="profile-photo" type="file" accept="image/*" />
-        </div>
+        <label class="photo-pick" for="profile-photo">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 8.5h3l1.5-2.5h7L17 8.5h3v10H4z"/><circle cx="12" cy="13" r="3.2"/></svg>
+          Change photo
+        </label>
+        <input id="profile-photo" type="file" accept="image/*" />
       </div>
       <div class="form">
         <label>Name<input id="profile-name" value="${escapeHtml(store.me.displayName)}" /></label>

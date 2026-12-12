@@ -13,8 +13,10 @@ import android.text.Editable;
 import android.text.InputType;
 import android.text.TextWatcher;
 import android.view.Gravity;
+import android.view.HapticFeedbackConstants;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.animation.OvershootInterpolator;
 import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
@@ -47,6 +49,8 @@ public class ChatActivity extends AppCompatActivity implements Realtime.Listener
     private String myId;
     private String peerId;
     private boolean group;
+    private final java.util.HashSet<String> seen = new java.util.HashSet<>();
+    private TextView sendButton;
     private LinearLayout messages;
     private ScrollView scroller;
     private TextView subtitle;
@@ -195,13 +199,13 @@ public class ChatActivity extends AppCompatActivity implements Realtime.Listener
         micButton.setOnClickListener(v -> toggleRecording());
         composer.addView(micButton);
 
-        TextView send = Ui.label(this, "Send", 14, Color.WHITE, true);
-        send.setGravity(Gravity.CENTER);
-        send.setBackground(Theme.gradient(this, 20));
+        sendButton = Ui.label(this, "Send", 14, Color.WHITE, true);
+        sendButton.setGravity(Gravity.CENTER);
+        sendButton.setBackground(Theme.gradient(this, 20));
         LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(Theme.dp(this, 72), Theme.dp(this, 42));
         slp.leftMargin = Theme.dp(this, 4);
-        composer.addView(send, slp);
-        send.setOnClickListener(v -> sendText());
+        composer.addView(sendButton, slp);
+        sendButton.setOnClickListener(v -> sendText());
 
         root.addView(composer);
         return root;
@@ -242,6 +246,7 @@ public class ChatActivity extends AppCompatActivity implements Realtime.Listener
 
     private void render(JSONArray msgs) {
         if (messages == null || msgs == null) return;
+        final boolean animateIn = !seen.isEmpty();
         messages.removeAllViews();
         String lastDay = "";
         SimpleDateFormat dayFmt = new SimpleDateFormat("EEEE, d MMM", Locale.getDefault());
@@ -262,7 +267,20 @@ public class ChatActivity extends AppCompatActivity implements Realtime.Listener
                     && Math.abs(parseDate(prev.optString("createdAt")).getTime() - when.getTime()) < 300000;
             boolean sameNext = next != null && next.optString("senderId").equals(m.optString("senderId"))
                     && Math.abs(parseDate(next.optString("createdAt")).getTime() - when.getTime()) < 300000;
-            messages.addView(bubble(m, samePrev, sameNext, clock.format(when)));
+            View bubbleView = bubble(m, samePrev, sameNext, clock.format(when));
+            final boolean isNew = animateIn && !seen.contains(m.optString("id"));
+            if (isNew) {
+                bubbleView.setAlpha(0f);
+                bubbleView.setTranslationY(Theme.dp(this, 14));
+            }
+            messages.addView(bubbleView);
+            seen.add(m.optString("id"));
+            if (isNew) {
+                bubbleView.animate().alpha(1f).translationY(0f)
+                        .setDuration(260)
+                        .setInterpolator(new OvershootInterpolator(0.8f))
+                        .start();
+            }
         }
         scroller.post(() -> scroller.fullScroll(ScrollView.FOCUS_DOWN));
     }
@@ -410,6 +428,7 @@ public class ChatActivity extends AppCompatActivity implements Realtime.Listener
     private void sendText() {
         final String text = input.getText().toString().trim();
         if (text.isEmpty()) return;
+        if (sendButton != null) sendButton.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
         input.setText("");
         Realtime.get().typing(conversationId, false);
         new Thread(() -> {
@@ -512,6 +531,8 @@ public class ChatActivity extends AppCompatActivity implements Realtime.Listener
     @Override
     public void onMessage(JSONObject message) {
         if (message.optString("conversationId").equals(conversationId)) {
+            boolean fromPeer = !message.optString("senderId").equals(myId);
+            if (fromPeer) messages.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
             runOnUiThread(() -> { load(); markRead(); });
         }
     }
