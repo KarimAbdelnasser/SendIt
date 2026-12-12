@@ -67,8 +67,8 @@
   --med: var(--t-2);
   --slow: var(--t-3);
   --shadow-1: 0 1px 2px rgba(0, 0, 0, .5);
-  --shadow-2: 0 26px 60px rgba(0, 0, 0, .72);
-  --shadow-3: 0 10px 30px rgba(0, 0, 0, .45);
+  --shadow-2: 0 16px 38px rgba(0, 0, 0, .62);
+  --shadow-3: 0 8px 22px rgba(0, 0, 0, .42);
   --glow: 0 0 0 3px rgba(255, 111, 60, .16);
   --wash: radial-gradient(120% 70% at 50% 0%, rgba(255, 111, 60, .10), rgba(255, 111, 60, 0) 68%);
   color-scheme: dark;
