@@ -1,6 +1,7 @@
 {"messages":[
  {"id":"m1","conversationId":"c1","senderId":"u2","type":"text","text":"Morning! Did the new build go out?","createdAt":"2026-12-12T01:40:00.000Z","deliveredTo":["u2"],"readBy":["u2"]},
  {"id":"m2","conversationId":"c1","senderId":"u1","type":"text","text":"Yes, pushed it an hour ago. Everything is on the same backend now.","createdAt":"2026-12-12T01:41:00.000Z","deliveredTo":["u1"],"readBy":["u1"]},
- {"id":"m3","conversationId":"c1","senderId":"u2","type":"text","text":"Sending you the photos now","createdAt":"2026-12-12T01:44:00.000Z","deliveredTo":["u2"],"readBy":["u2"]},
- {"id":"m4","conversationId":"c1","senderId":"u1","type":"text","text":"Got them, they look good.","createdAt":"2026-12-12T01:45:00.000Z","deliveredTo":["u1"],"readBy":["u1"]}
+ {"id":"m3","conversationId":"c1","senderId":"u1","type":"text","text":"Web and Android, one account, real delivery receipts.","createdAt":"2026-12-12T01:41:30.000Z","deliveredTo":["u1"],"readBy":["u1"]},
+ {"id":"m4","conversationId":"c1","senderId":"u2","type":"voice","text":"","createdAt":"2026-12-12T01:44:00.000Z","deliveredTo":["u2"],"readBy":["u2"],"media":{"url":"/api/media/voice1","mime":"audio/mp4","durationMs":7000}},
+ {"id":"m5","conversationId":"c1","senderId":"u2","type":"text","text":"That is the voice note from the phone.","createdAt":"2026-12-12T01:44:20.000Z","deliveredTo":["u2"],"readBy":["u2"]}
 ]}

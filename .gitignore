@@ -6,3 +6,4 @@ local.properties
 .idea/
 .DS_Store
 server/.tmp-*
+android/app/sendit-release.jks

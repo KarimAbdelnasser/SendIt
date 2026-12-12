@@ -18,6 +18,7 @@ public final class Theme {
     public static final int ACCENT_DEEP = Color.parseColor("#2F62D6");
     public static final int ONLINE = Color.parseColor("#3DDC84");
     public static final int DANGER = Color.parseColor("#EF5B5B");
+    public static final int PANEL_3 = Color.parseColor("#212836");
 
     private Theme() {}
 

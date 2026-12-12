@@ -16,7 +16,7 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 /** The conversation list: avatar, name, last message, time, unread badge. */
-public class ConversationsActivity extends AppCompatActivity {
+public class ConversationsActivity extends AppCompatActivity implements Realtime.Listener {
     private LinearLayout list;
     private TextView empty;
 
@@ -36,6 +36,27 @@ public class ConversationsActivity extends AppCompatActivity {
         super.onResume();
         reload();
     }
+
+    @Override
+    protected void onStart() {
+        super.onStart();
+        Realtime rt = Realtime.get();
+        rt.setListener(this);
+        rt.connect(Api.get(this).base(), Api.get(this).token());
+    }
+
+    @Override
+    protected void onStop() {
+        super.onStop();
+        Realtime.get().setListener(null);
+    }
+
+    @Override public void onMessage(org.json.JSONObject message) { runOnUiThread(this::reload); }
+    @Override public void onMessageUpdated(org.json.JSONObject message) { }
+    @Override public void onTyping(String conversationId, String userId, boolean typing) { }
+    @Override public void onPresence(String userId, boolean online) { }
+    @Override public void onRead(String conversationId, String userId) { }
+    @Override public void onConversationsChanged() { runOnUiThread(this::reload); }
 
     private View build() {
         LinearLayout root = new LinearLayout(this);

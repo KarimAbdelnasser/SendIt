@@ -116,6 +116,8 @@ public final class Api {
 
     public JSONObject conversations() throws IOException { return get("/api/conversations"); }
 
+    public JSONObject conversation(String id) throws IOException { return get("/api/conversations/" + id); }
+
     public JSONObject messages(String conversationId, String before) throws IOException {
         return get("/api/conversations/" + conversationId + "/messages?limit=40" + (before == null ? "" : "&before=" + before));
     }

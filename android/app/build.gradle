@@ -12,12 +12,16 @@ android {
     versionName '2.0'
   }
 
+  // The keystore is never committed. Drop sendit-release.jks in app/ to sign.
+  def keystoreFile = file(System.getenv('SENDIT_KEYSTORE') ?: 'sendit-release.jks')
   signingConfigs {
     release {
-      storeFile file('sendit-release.jks')
-      storePassword System.getenv('SENDIT_KEYSTORE_PASSWORD') ?: 'sendit2026'
-      keyAlias System.getenv('SENDIT_KEY_ALIAS') ?: 'sendit'
-      keyPassword System.getenv('SENDIT_KEY_PASSWORD') ?: 'sendit2026'
+      if (keystoreFile.exists()) {
+        storeFile keystoreFile
+        storePassword System.getenv('SENDIT_KEYSTORE_PASSWORD') ?: 'sendit2026'
+        keyAlias System.getenv('SENDIT_KEY_ALIAS') ?: 'sendit'
+        keyPassword System.getenv('SENDIT_KEY_PASSWORD') ?: 'sendit2026'
+      }
     }
   }
 
@@ -25,7 +29,7 @@ android {
     debug { }
     release {
       minifyEnabled false
-      signingConfig signingConfigs.release
+      if (keystoreFile.exists()) signingConfig signingConfigs.release
     }
   }
 

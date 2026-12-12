@@ -1,28 +1,64 @@
 package app.sendit;
 
+import android.Manifest;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.graphics.Color;
+import android.graphics.drawable.GradientDrawable;
+import android.net.Uri;
 import android.os.Bundle;
+import android.text.Editable;
 import android.text.InputType;
+import android.text.TextWatcher;
 import android.view.Gravity;
+import android.view.View;
 import android.view.ViewGroup;
 import android.widget.EditText;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
+import android.widget.Toast;
 
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.content.ContextCompat;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-/** One conversation: header, message bubbles, composer. */
-public class ChatActivity extends AppCompatActivity {
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.text.SimpleDateFormat;
+import java.util.Calendar;
+import java.util.Date;
+import java.util.Locale;
+
+/** One conversation: live messages, grouped, with photo and voice capture. */
+public class ChatActivity extends AppCompatActivity implements Realtime.Listener {
+
     private String conversationId;
     private String title;
+    private String myId;
+    private String peerId;
+    private boolean group;
     private LinearLayout messages;
     private ScrollView scroller;
     private TextView subtitle;
     private EditText input;
-    private String myId;
+    private TextView micButton;
+    private LinearLayout recordingBar;
+    private TextView recordingTime;
+    private VoiceRecorder recorder;
+    private boolean recording;
+    private long lastTypingSent;
+    private ActivityResultLauncher<String> pickImage;
+    private ActivityResultLauncher<String> askMic;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -31,13 +67,36 @@ public class ChatActivity extends AppCompatActivity {
         title = getIntent().getStringExtra("title");
         myId = new Session(this).userId();
         setContentView(build());
+
+        pickImage = registerForActivityResult(new ActivityResultContracts.GetContent(), uri -> {
+            if (uri != null) sendPhoto(uri);
+        });
+        askMic = registerForActivityResult(new ActivityResultContracts.RequestPermission(), granted -> {
+            if (granted) startRecording();
+            else Toast.makeText(this, "Microphone permission is needed for voice notes.", Toast.LENGTH_SHORT).show();
+        });
+
         load();
-        new Thread(() -> {
-            try {
-                Api.get(this).readAll(conversationId);
-            } catch (Exception ignored) { }
-        }).start();
+        markRead();
     }
+
+    @Override
+    protected void onStart() {
+        super.onStart();
+        Realtime rt = Realtime.get();
+        rt.setListener(this);
+        rt.connect(Api.get(this).base(), Api.get(this).token());
+        rt.setActive(conversationId);
+    }
+
+    @Override
+    protected void onStop() {
+        super.onStop();
+        Realtime.get().setListener(null);
+        Realtime.get().typing(conversationId, false);
+    }
+
+    /* ------------------------------------------------------------------ UI */
 
     private LinearLayout build() {
         LinearLayout root = new LinearLayout(this);
@@ -48,13 +107,22 @@ public class ChatActivity extends AppCompatActivity {
         header.setOrientation(LinearLayout.HORIZONTAL);
         header.setGravity(Gravity.CENTER_VERTICAL);
         header.setBackgroundColor(Theme.PANEL);
-        header.setPadding(Theme.dp(this, 14), Theme.dp(this, 14), Theme.dp(this, 14), Theme.dp(this, 14));
+        header.setPadding(Theme.dp(this, 12), Theme.dp(this, 14), Theme.dp(this, 16), Theme.dp(this, 14));
+
+        TextView back = Ui.label(this, "\u2039", 26, Theme.TEXT, false);
+        back.setGravity(Gravity.CENTER);
+        back.setPadding(0, 0, Theme.dp(this, 10), 0);
+        back.setOnClickListener(v -> finish());
+        header.addView(back);
+
         header.addView(Ui.avatar(this, title, 40, false));
 
         LinearLayout titles = new LinearLayout(this);
         titles.setOrientation(LinearLayout.VERTICAL);
         titles.setPadding(Theme.dp(this, 12), 0, 0, 0);
-        titles.addView(Ui.label(this, title == null ? "Conversation" : title, 16, Theme.TEXT, true));
+        TextView name = Ui.label(this, title == null ? "Conversation" : title, 16, Theme.TEXT, true);
+        name.setLetterSpacing(-0.02f);
+        titles.addView(name);
         subtitle = Ui.label(this, "", 12, Theme.MUTED, false);
         titles.addView(subtitle);
         header.addView(titles, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
@@ -67,80 +135,392 @@ public class ChatActivity extends AppCompatActivity {
         scroller.addView(messages);
         root.addView(scroller, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
+        recordingBar = new LinearLayout(this);
+        recordingBar.setOrientation(LinearLayout.HORIZONTAL);
+        recordingBar.setGravity(Gravity.CENTER_VERTICAL);
+        recordingBar.setBackgroundColor(Theme.PANEL);
+        recordingBar.setPadding(Theme.dp(this, 16), Theme.dp(this, 10), Theme.dp(this, 16), Theme.dp(this, 10));
+        recordingBar.setVisibility(View.GONE);
+        TextView dot = Ui.label(this, "\u25CF", 14, Theme.DANGER, false);
+        recordingBar.addView(dot);
+        recordingTime = Ui.label(this, " 0:00", 13, Theme.TEXT, false);
+        recordingBar.addView(recordingTime, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        TextView cancel = Ui.label(this, "Cancel", 13, Theme.MUTED, false);
+        cancel.setPadding(Theme.dp(this, 10), Theme.dp(this, 6), Theme.dp(this, 10), Theme.dp(this, 6));
+        cancel.setOnClickListener(v -> cancelRecording());
+        recordingBar.addView(cancel);
+        TextView stop = Ui.label(this, "Send", 13, Color.WHITE, true);
+        stop.setGravity(Gravity.CENTER);
+        stop.setBackground(Theme.gradient(this, 14));
+        stop.setPadding(Theme.dp(this, 16), Theme.dp(this, 7), Theme.dp(this, 16), Theme.dp(this, 7));
+        stop.setOnClickListener(v -> stopRecording());
+        recordingBar.addView(stop);
+        root.addView(recordingBar);
+
         LinearLayout composer = new LinearLayout(this);
         composer.setOrientation(LinearLayout.HORIZONTAL);
         composer.setGravity(Gravity.CENTER_VERTICAL);
         composer.setBackgroundColor(Theme.PANEL);
-        composer.setPadding(Theme.dp(this, 12), Theme.dp(this, 10), Theme.dp(this, 12), Theme.dp(this, 10));
+        composer.setPadding(Theme.dp(this, 10), Theme.dp(this, 10), Theme.dp(this, 10), Theme.dp(this, 12));
+
+        TextView photo = Ui.label(this, "\u25A3", 20, Theme.MUTED, false);
+        photo.setGravity(Gravity.CENTER);
+        photo.setPadding(Theme.dp(this, 6), 0, Theme.dp(this, 10), 0);
+        photo.setOnClickListener(v -> pickImage.launch("image/*"));
+        composer.addView(photo);
 
         input = new EditText(this);
         input.setHint("Message");
         input.setTextColor(Theme.TEXT);
         input.setHintTextColor(Theme.MUTED);
         input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
-        input.setBackground(Theme.round(Theme.PANEL_2, Theme.LINE, this, 20));
-        input.setPadding(Theme.dp(this, 14), Theme.dp(this, 10), Theme.dp(this, 14), Theme.dp(this, 10));
+        input.setBackground(Theme.round(Theme.PANEL_2, Theme.LINE, this, 22));
+        input.setPadding(Theme.dp(this, 16), Theme.dp(this, 10), Theme.dp(this, 16), Theme.dp(this, 10));
         composer.addView(input, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        input.addTextChangedListener(new TextWatcher() {
+            public void beforeTextChanged(CharSequence s, int a, int b, int c) { }
+            public void onTextChanged(CharSequence s, int a, int b, int c) {
+                long now = System.currentTimeMillis();
+                if (now - lastTypingSent > 1500 && s.length() > 0) {
+                    lastTypingSent = now;
+                    Realtime.get().typing(conversationId, true);
+                }
+            }
+            public void afterTextChanged(Editable s) { }
+        });
 
-        TextView send = Ui.label(this, "Send", 14, 0xFFFFFFFF, true);
+        micButton = Ui.label(this, "\u25CF", 18, Theme.MUTED, false);
+        micButton.setGravity(Gravity.CENTER);
+        micButton.setPadding(Theme.dp(this, 10), 0, Theme.dp(this, 6), 0);
+        micButton.setOnClickListener(v -> toggleRecording());
+        composer.addView(micButton);
+
+        TextView send = Ui.label(this, "Send", 14, Color.WHITE, true);
         send.setGravity(Gravity.CENTER);
-        send.setBackground(Theme.gradient(this, 18));
-        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(Theme.dp(this, 74), Theme.dp(this, 42));
-        slp.leftMargin = Theme.dp(this, 8);
+        send.setBackground(Theme.gradient(this, 20));
+        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(Theme.dp(this, 72), Theme.dp(this, 42));
+        slp.leftMargin = Theme.dp(this, 4);
         composer.addView(send, slp);
-        send.setOnClickListener(v -> send());
+        send.setOnClickListener(v -> sendText());
 
         root.addView(composer);
         return root;
     }
 
+    /* ------------------------------------------------------------- loading */
+
     private void load() {
         new Thread(() -> {
             try {
+                JSONObject conv = Api.get(this).conversation(conversationId).optJSONObject("conversation");
                 JSONObject res = Api.get(this).messages(conversationId, null);
                 JSONArray msgs = res.optJSONArray("messages");
                 runOnUiThread(() -> {
-                    if (isFinishing() || isDestroyed() || messages == null) return;
-                    messages.removeAllViews();
-                    if (msgs != null) for (int i = 0; i < msgs.length(); i++) addBubble(msgs.optJSONObject(i));
-                    scroller.post(() -> scroller.fullScroll(ScrollView.FOCUS_DOWN));
+                    if (isFinishing() || isDestroyed()) return;
+                    if (conv != null) {
+                        JSONArray members = conv.optJSONArray("members");
+                        group = members != null && members.length() > 2;
+                        if (members != null) {
+                            for (int i = 0; i < members.length(); i++) {
+                                JSONObject m = members.optJSONObject(i);
+                                if (m != null && !m.optString("id").equals(myId)) {
+                                    peerId = m.optString("id");
+                                    boolean online = m.optBoolean("online", false);
+                                    subtitle.setText(online ? "Online" : "Offline");
+                                    break;
+                                }
+                            }
+                        }
+                    }
+                    render(msgs);
                 });
             } catch (Exception e) {
-                runOnUiThread(() -> subtitle.setText(e.getMessage()));
+                runOnUiThread(() -> { if (subtitle != null) subtitle.setText(e.getMessage()); });
             }
         }).start();
     }
 
-    private void addBubble(JSONObject msg) {
-        if (msg == null) return;
-        boolean mine = myId != null && myId.equals(msg.optString("senderId"));
-        String type = msg.optString("type", "text");
-        String text = msg.optString("text", "");
-        if ("image".equals(type)) text = "Photo";
-        if ("voice".equals(type)) text = "Voice message";
-
-        TextView bubble = Ui.label(this, text, 15, mine ? 0xFFFFFFFF : Theme.TEXT, false);
-        bubble.setPadding(Theme.dp(this, 14), Theme.dp(this, 10), Theme.dp(this, 14), Theme.dp(this, 10));
-        bubble.setBackground(mine ? Theme.gradient(this, 16) : Theme.round(Theme.PANEL_2, this, 16));
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        lp.gravity = mine ? Gravity.END : Gravity.START;
-        lp.topMargin = Theme.dp(this, 4);
-        bubble.setLayoutParams(lp);
-        bubble.setMaxWidth((int) (getResources().getDisplayMetrics().widthPixels * 0.78f));
-        messages.addView(bubble);
+    private void render(JSONArray msgs) {
+        if (messages == null || msgs == null) return;
+        messages.removeAllViews();
+        String lastDay = "";
+        SimpleDateFormat dayFmt = new SimpleDateFormat("EEEE, d MMM", Locale.getDefault());
+        SimpleDateFormat clock = new SimpleDateFormat("h:mm a", Locale.getDefault());
+        for (int i = 0; i < msgs.length(); i++) {
+            JSONObject m = msgs.optJSONObject(i);
+            if (m == null) continue;
+            String created = m.optString("createdAt");
+            Date when = parseDate(created);
+            String day = dayLabel(when);
+            if (!day.equals(lastDay)) {
+                messages.addView(daySeparator(day));
+                lastDay = day;
+            }
+            JSONObject prev = i > 0 ? msgs.optJSONObject(i - 1) : null;
+            JSONObject next = i < msgs.length() - 1 ? msgs.optJSONObject(i + 1) : null;
+            boolean samePrev = prev != null && prev.optString("senderId").equals(m.optString("senderId"))
+                    && Math.abs(parseDate(prev.optString("createdAt")).getTime() - when.getTime()) < 300000;
+            boolean sameNext = next != null && next.optString("senderId").equals(m.optString("senderId"))
+                    && Math.abs(parseDate(next.optString("createdAt")).getTime() - when.getTime()) < 300000;
+            messages.addView(bubble(m, samePrev, sameNext, clock.format(when)));
+        }
+        scroller.post(() -> scroller.fullScroll(ScrollView.FOCUS_DOWN));
     }
 
-    private void send() {
+    private static Date parseDate(String iso) {
+        String[] patterns = {"yyyy-MM-dd'T'HH:mm:ss.SSSXXX", "yyyy-MM-dd'T'HH:mm:ssXXX"};
+        for (String p : patterns) {
+            try {
+                return new SimpleDateFormat(p, Locale.US).parse(iso);
+            } catch (Exception ignored) { }
+        }
+        return new Date();
+    }
+
+    private static String dayLabel(Date d) {
+        Calendar now = Calendar.getInstance();
+        Calendar then = Calendar.getInstance();
+        then.setTime(d);
+        if (now.get(Calendar.YEAR) == then.get(Calendar.YEAR) && now.get(Calendar.DAY_OF_YEAR) == then.get(Calendar.DAY_OF_YEAR)) return "Today";
+        now.add(Calendar.DAY_OF_YEAR, -1);
+        if (now.get(Calendar.YEAR) == then.get(Calendar.YEAR) && now.get(Calendar.DAY_OF_YEAR) == then.get(Calendar.DAY_OF_YEAR)) return "Yesterday";
+        return new SimpleDateFormat("EEEE, d MMM", Locale.getDefault()).format(d);
+    }
+
+    private View daySeparator(String label) {
+        TextView tv = Ui.label(this, label.toUpperCase(Locale.getDefault()), 10, Theme.MUTED, true);
+        tv.setLetterSpacing(0.1f);
+        tv.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.topMargin = Theme.dp(this, 14);
+        lp.bottomMargin = Theme.dp(this, 6);
+        tv.setLayoutParams(lp);
+        return tv;
+    }
+
+    private View bubble(JSONObject m, boolean samePrev, boolean sameNext, String clock) {
+        boolean mine = myId != null && myId.equals(m.optString("senderId"));
+        String type = m.optString("type", "text");
+        String text = m.optString("text", "");
+
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(mine ? Gravity.END : Gravity.START);
+        LinearLayout.LayoutParams rowLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        rowLp.topMargin = samePrev ? Theme.dp(this, 2) : Theme.dp(this, 8);
+        row.setLayoutParams(rowLp);
+
+        if (!mine && group) {
+            FrameLayout spacer = new FrameLayout(this);
+            spacer.setLayoutParams(new LinearLayout.LayoutParams(Theme.dp(this, 34), 1));
+            row.addView(spacer);
+        }
+
+        LinearLayout bubble = new LinearLayout(this);
+        bubble.setOrientation(LinearLayout.VERTICAL);
+        int pad = Theme.dp(this, 12);
+        bubble.setPadding(pad, Theme.dp(this, 8), pad, Theme.dp(this, 6));
+        GradientDrawable bg = mine
+                ? new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{0xFF7C5CFF, 0xFF3E9BFF})
+                : Theme.round(Theme.PANEL_2, this, 18);
+        bg.setCornerRadius(Theme.dp(this, 18));
+        bubble.setBackground(bg);
+        bubble.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        if (!mine && group && !samePrev) {
+            JSONObject conv = null;
+            TextView who = Ui.label(this, "Member", 11, Theme.ACCENT, true);
+            bubble.addView(who);
+        }
+
+        if ("image".equals(type)) {
+            ImageView iv = new ImageView(this);
+            int w = (int) (getResources().getDisplayMetrics().widthPixels * 0.62f);
+            iv.setLayoutParams(new LinearLayout.LayoutParams(w, (int) (w * 0.68f)));
+            iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            iv.setBackground(Theme.round(Theme.PANEL_3, this, 12));
+            bubble.addView(iv);
+            JSONObject media = m.optJSONObject("media");
+            if (media != null) loadImage(iv, Api.get(this).mediaUrl(media.optString("url").replace("/api/media/", "")));
+        } else if ("voice".equals(type)) {
+            LinearLayout voice = new LinearLayout(this);
+            voice.setOrientation(LinearLayout.HORIZONTAL);
+            voice.setGravity(Gravity.CENTER_VERTICAL);
+            voice.setMinimumWidth(Theme.dp(this, 190));
+            TextView play = Ui.label(this, "\u25B6", 14, mine ? 0xFFFFFFFF : Theme.TEXT, false);
+            play.setGravity(Gravity.CENTER);
+            GradientDrawable pb = new GradientDrawable();
+            pb.setShape(GradientDrawable.OVAL);
+            pb.setColor(mine ? 0x44FFFFFF : 0x22FFFFFF);
+            play.setBackground(pb);
+            play.setLayoutParams(new LinearLayout.LayoutParams(Theme.dp(this, 32), Theme.dp(this, 32)));
+            voice.addView(play);
+            WaveformView wave = new WaveformView(this);
+            LinearLayout.LayoutParams wlp = new LinearLayout.LayoutParams(0, Theme.dp(this, 26), 1f);
+            wlp.leftMargin = Theme.dp(this, 10);
+            wlp.rightMargin = Theme.dp(this, 8);
+            wave.setLayoutParams(wlp);
+            JSONObject media = m.optJSONObject("media");
+            int secs = media == null ? 3 : Math.max(1, (int) Math.round(media.optLong("durationMs", 2000) / 1000.0));
+            wave.setSeed(secs + m.optString("id").length(), 24);
+            voice.addView(wave);
+            TextView dur = Ui.label(this, "0:" + String.format(Locale.US, "%02d", secs), 11, mine ? 0xCCFFFFFF : Theme.MUTED, false);
+            voice.addView(dur);
+            bubble.addView(voice);
+        } else {
+            TextView body = Ui.label(this, text, 15, mine ? Color.WHITE : Theme.TEXT, false);
+            bubble.addView(body);
+        }
+
+        TextView meta = Ui.label(this, clock + (mine ? "  \u2713\u2713" : ""), 10, mine ? 0xB3FFFFFF : Theme.MUTED, false);
+        meta.setGravity(Gravity.END);
+        LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        mlp.topMargin = Theme.dp(this, 2);
+        bubble.addView(meta, mlp);
+
+        row.addView(bubble);
+        return row;
+    }
+
+    private void loadImage(ImageView iv, String url) {
+        new Thread(() -> {
+            try {
+                okhttp3.Request req = new okhttp3.Request.Builder().url(url).build();
+                okhttp3.Response res = new okhttp3.OkHttpClient().newCall(req).execute();
+                if (res.body() != null) {
+                    final Bitmap bmp = BitmapFactory.decodeStream(res.body().byteStream());
+                    if (bmp != null) runOnUiThread(() -> iv.setImageBitmap(bmp));
+                }
+            } catch (Exception ignored) { }
+        }).start();
+    }
+
+    /* ------------------------------------------------------------- sending */
+
+    private void sendText() {
         final String text = input.getText().toString().trim();
         if (text.isEmpty()) return;
         input.setText("");
+        Realtime.get().typing(conversationId, false);
         new Thread(() -> {
             try {
                 Api.get(this).sendText(conversationId, text);
                 runOnUiThread(this::load);
             } catch (Exception e) {
-                runOnUiThread(() -> subtitle.setText(e.getMessage()));
+                runOnUiThread(() -> Toast.makeText(this, e.getMessage(), Toast.LENGTH_SHORT).show());
             }
         }).start();
     }
+
+    private void sendPhoto(Uri uri) {
+        new Thread(() -> {
+            try {
+                File tmp = File.createTempFile("photo", ".jpg", getCacheDir());
+                try (InputStream in = getContentResolver().openInputStream(uri);
+                     FileOutputStream out = new FileOutputStream(tmp)) {
+                    byte[] buf = new byte[8192];
+                    int n;
+                    while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+                }
+                JSONObject media = Api.get(this).upload(tmp, "image/jpeg");
+                Api.get(this).sendMedia(conversationId, "image", media.optString("id"), "image/jpeg", tmp.length(), 0);
+                tmp.delete();
+                runOnUiThread(this::load);
+            } catch (Exception e) {
+                runOnUiThread(() -> Toast.makeText(this, e.getMessage(), Toast.LENGTH_SHORT).show());
+            }
+        }).start();
+    }
+
+    /* -------------------------------------------------------------- voice */
+
+    private void toggleRecording() {
+        if (recording) { stopRecording(); return; }
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            askMic.launch(Manifest.permission.RECORD_AUDIO);
+            return;
+        }
+        startRecording();
+    }
+
+    private void startRecording() {
+        try {
+            recorder = new VoiceRecorder();
+            recorder.start(this);
+            recording = true;
+            recordingBar.setVisibility(View.VISIBLE);
+            micButton.setTextColor(Theme.DANGER);
+            tickRecording();
+        } catch (Exception e) {
+            Toast.makeText(this, "Could not start recording.", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private void tickRecording() {
+        if (!recording) return;
+        long ms = recorder.durationMs();
+        recordingTime.setText(String.format(Locale.US, " %d:%02d", ms / 60000, (ms / 1000) % 60));
+        recordingTime.postDelayed(this::tickRecording, 400);
+    }
+
+    private void stopRecording() {
+        if (!recording) return;
+        recording = false;
+        final long duration = recorder.durationMs();
+        final File file = recorder.stop();
+        recordingBar.setVisibility(View.GONE);
+        micButton.setTextColor(Theme.MUTED);
+        if (file == null || file.length() < 900) return;
+        new Thread(() -> {
+            try {
+                JSONObject media = Api.get(this).upload(file, "audio/mp4");
+                Api.get(this).sendMedia(conversationId, "voice", media.optString("id"), "audio/mp4", file.length(), duration);
+                file.delete();
+                runOnUiThread(this::load);
+            } catch (Exception e) {
+                runOnUiThread(() -> Toast.makeText(this, e.getMessage(), Toast.LENGTH_SHORT).show());
+            }
+        }).start();
+    }
+
+    private void cancelRecording() {
+        if (!recording) return;
+        recording = false;
+        recorder.cancel();
+        recordingBar.setVisibility(View.GONE);
+        micButton.setTextColor(Theme.MUTED);
+    }
+
+    private void markRead() {
+        new Thread(() -> {
+            try { Api.get(this).readAll(conversationId); } catch (Exception ignored) { }
+        }).start();
+    }
+
+    /* ----------------------------------------------------------- realtime */
+
+    @Override
+    public void onMessage(JSONObject message) {
+        if (message.optString("conversationId").equals(conversationId)) {
+            runOnUiThread(() -> { load(); markRead(); });
+        }
+    }
+
+    @Override public void onMessageUpdated(JSONObject message) { }
+    @Override public void onConversationsChanged() { }
+
+    @Override
+    public void onTyping(String convId, String userId, boolean typing) {
+        if (!convId.equals(conversationId)) return;
+        runOnUiThread(() -> subtitle.setText(typing ? "typing\u2026" : "Online"));
+    }
+
+    @Override
+    public void onPresence(String userId, boolean online) {
+        if (userId != null && userId.equals(peerId)) {
+            runOnUiThread(() -> subtitle.setText(online ? "Online" : "Offline"));
+        }
+    }
+
+    @Override public void onRead(String convId, String userId) { }
 }
