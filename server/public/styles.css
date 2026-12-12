@@ -404,8 +404,8 @@ svg{display:block}
 .msg-row.mine{flex-direction:row-reverse}
 .msg-row .row-avatar{width:29px;height:29px;font-size:10.5px;flex:none;margin-bottom:1px}
 .msg-row .row-avatar.ghost-av{visibility:hidden}
-.msg{max-width:min(540px,74%);padding:8px 12px 6px;border-radius:var(--r-lg);position:relative;word-wrap:break-word;
-  overflow-wrap:anywhere;box-shadow:var(--shadow-bubble);min-width:64px}
+.msg{max-width:min(540px,100%);width:fit-content;padding:8px 12px 6px;border-radius:var(--r-lg);position:relative;
+  overflow-wrap:break-word;box-shadow:var(--shadow-bubble);min-width:64px}
 .msg.enter{animation:msg-in var(--med) var(--spring) both}
 .msg-row.mine .msg.enter{transform-origin:bottom right}
 .msg-row.theirs .msg.enter{transform-origin:bottom left}
@@ -426,7 +426,7 @@ svg{display:block}
 .msg .body a{color:inherit;text-decoration:underline;text-underline-offset:2px}
 .msg.deleted .body{font-style:italic;opacity:.62}
 .msg .meta{display:flex;gap:4.5px;justify-content:flex-end;align-items:center;font-size:10px;margin-top:2.5px;
-  color:var(--theirs-meta);font-variant-numeric:tabular-nums;user-select:none}
+  color:var(--theirs-meta);font-variant-numeric:tabular-nums;user-select:none;white-space:nowrap}
 .msg.mine .meta{color:var(--mine-meta)}
 .msg .meta .edited{font-style:italic}
 .msg .meta .star-mark{display:inline-flex}.msg .meta .star-mark svg{width:10.5px;height:10.5px}
@@ -450,7 +450,7 @@ svg{display:block}
 .reaction-pill:hover{transform:scale(1.12)}
 .reaction-pill.mine{border-color:var(--accent);background:var(--active-row)}
 .reaction-pill b{font-size:10.5px;color:var(--muted);font-variant-numeric:tabular-nums}
-.msg-col{display:flex;flex-direction:column;min-width:0}
+.msg-col{display:flex;flex-direction:column;min-width:0;max-width:min(540px,78%)}
 .msg-row.mine .msg-col{align-items:flex-end}
 .system-row{align-self:center;margin-top:12px}
 .system-pill{background:var(--glass);border:1px solid var(--line);color:var(--muted);font-size:var(--fs-micro);font-weight:550;
