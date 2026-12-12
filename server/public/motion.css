@@ -16,7 +16,7 @@
 .conv { position: relative; overflow: hidden; }
 .ripple {
   position: absolute; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%;
-  background: radial-gradient(circle, rgba(19,19,17,.16), rgba(19,19,17,0) 70%);
+  background: radial-gradient(circle, rgba(255,255,255,.16), rgba(255,255,255,0) 70%);
   pointer-events: none; transform: scale(0); animation: ripple-out 600ms cubic-bezier(.22,.61,.36,1) forwards;
 }
 @keyframes ripple-out { to { transform: scale(14); opacity: 0; } }
@@ -25,8 +25,8 @@
 .tabs { position: relative; }
 .tab-pill {
   position: absolute; top: 4px; bottom: 4px; left: 0; width: 0; border-radius: 10px;
-  background: var(--surface);
-  box-shadow: var(--shadow-1), 0 0 0 1px rgba(19,19,17,.04);
+  background: var(--accent);
+  box-shadow: 0 8px 20px rgba(255,111,60,.28);
   pointer-events: none; z-index: 0;
 }
 .tabs .tab { position: relative; z-index: 1; background: transparent !important; }
@@ -54,13 +54,13 @@
 .sk-bubble { width: var(--w, 55%); }
 .sk-bubble .sk { height: 42px; border-radius: var(--r-lg); }
 .sk-bubble.right { justify-self: end; }
-.sk-bubble.right .sk { background: var(--paper-2); }
+.sk-bubble.right .sk { background: var(--surface-2); }
 
 /* ------------------------------------------------------------ list details */
 .conv { transition: background var(--fast) var(--ease), transform 260ms cubic-bezier(.34,1.56,.64,1), box-shadow 260ms var(--ease); }
 .conv:hover { transform: translateX(2px); box-shadow: var(--shadow-1); }
 .conv .avatar { transition: transform 320ms cubic-bezier(.34,1.56,.64,1), box-shadow 240ms var(--ease); }
-.conv:hover .avatar { transform: scale(1.05); box-shadow: 0 0 0 2px var(--ink); }
+.conv:hover .avatar { transform: scale(1.05); box-shadow: 0 0 0 2px var(--accent); }
 .conv:active { transform: scale(.985); }
 .conv.active { transform: none; }
 .badge { transform-origin: center; }
@@ -104,10 +104,10 @@
   transition: max-width 420ms cubic-bezier(.34,1.56,.64,1), opacity 240ms var(--ease), transform 320ms var(--ease);
 }
 .composer .send-btn .send-icon { width: 20px; height: 20px; }
-.composer.has-text .send-btn { pointer-events: auto; padding: 0 17px; gap: 7px; box-shadow: 0 10px 22px rgba(19,19,17,.18); }
+.composer.has-text .send-btn { pointer-events: auto; padding: 0 17px; gap: 7px; box-shadow: 0 10px 22px rgba(255,111,60,.3); }
 .composer.has-text .send-btn .send-label { max-width: 60px; opacity: 1; transform: none; }
 .composer.is-empty .send-btn {
-  background: var(--ink); color: #fff; box-shadow: 0 8px 18px rgba(19,19,17,.16); border: 0;
+  background: var(--accent); color: var(--accent-ink); box-shadow: 0 8px 20px rgba(255,111,60,.3); border: 0;
   min-width: 46px; width: 46px; padding: 0; opacity: 1; transform: none; pointer-events: auto;
 }
 .composer.is-empty .send-btn .send-icon { opacity: 1; }
@@ -118,13 +118,13 @@
 
 .send-spark {
   position: fixed; width: 46px; height: 46px; border-radius: 50%; pointer-events: none; z-index: 90;
-  background: radial-gradient(circle, rgba(217,248,79,.9), rgba(217,248,79,0) 70%);
-  mix-blend-mode: multiply;
+  background: radial-gradient(circle, rgba(255,111,60,.55), rgba(255,111,60,0) 70%);
+  mix-blend-mode: screen;
 }
 .send-trail {
   position: fixed; width: 10px; height: 10px; border-radius: 50%; pointer-events: none; z-index: 90;
-  background: var(--ink);
-  box-shadow: 0 0 18px rgba(19,19,17,.35);
+  background: var(--accent);
+  box-shadow: 0 0 18px rgba(255,111,60,.7);
 }
 
 /* recording bar */
@@ -148,7 +148,7 @@
 }
 .jump-pill.show { opacity: 1; pointer-events: auto; transform: translate(-50%, 0); }
 .jump-pill svg { width: 15px; height: 15px; color: var(--ink); }
-.jump-pill:hover { border-color: var(--ink); }
+.jump-pill:hover { border-color: var(--accent); }
 
 /* ------------------------------------------------------------------ sheets */
 .modal { transition: background 220ms var(--ease); }
@@ -192,7 +192,7 @@
 .conversation-list::-webkit-scrollbar-thumb, .messages::-webkit-scrollbar-thumb {
   background: var(--line-strong); border-radius: 99px;
 }
-.conversation-list::-webkit-scrollbar-thumb:hover, .messages::-webkit-scrollbar-thumb:hover { background: var(--ink); }
+.conversation-list::-webkit-scrollbar-thumb:hover, .messages::-webkit-scrollbar-thumb:hover { background: var(--accent); }
 .messages { scroll-behavior: auto; overscroll-behavior: contain; }
 .messages.pulling { transition: none; }
 
