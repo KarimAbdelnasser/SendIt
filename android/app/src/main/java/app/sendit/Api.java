@@ -20,7 +20,7 @@ import okhttp3.Response;
 
 /** Synchronous client for the SendIt API. Call from a background thread. */
 public final class Api {
-    public static final String DEFAULT_BASE = "https://sendit.onrender.com";
+    public static final String DEFAULT_BASE = "https://sendit-u1c7.onrender.com";
     private static Api instance;
 
     public interface Transport { String send(String method, String path, JSONObject body); }
