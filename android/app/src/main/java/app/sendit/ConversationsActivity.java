@@ -13,8 +13,15 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
+import android.Manifest;
+import android.content.pm.PackageManager;
+import android.os.Build;
+
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.content.ContextCompat;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -38,6 +45,18 @@ public class ConversationsActivity extends AppCompatActivity implements Realtime
         View root = build();
         setContentView(root);
         Edge.pad(root, header, list);
+        askForNotifications();
+        PushService.start(this);
+    }
+
+    private final ActivityResultLauncher<String> notificationPermission =
+            registerForActivityResult(new ActivityResultContracts.RequestPermission(), granted -> { });
+
+    /** Android 13 and up will not show a message notification until this is allowed. */
+    private void askForNotifications() {
+        if (Build.VERSION.SDK_INT < 33) return;
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) return;
+        notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS);
     }
 
     @Override
@@ -50,14 +69,14 @@ public class ConversationsActivity extends AppCompatActivity implements Realtime
     protected void onStart() {
         super.onStart();
         Realtime rt = Realtime.get();
-        rt.setListener(this);
+        rt.addListener(this);
         rt.connect(Api.get(this).base(), Api.get(this).token());
     }
 
     @Override
     protected void onStop() {
         super.onStop();
-        Realtime.get().setListener(null);
+        Realtime.get().removeListener(this);
     }
 
     @Override public void onMessage(org.json.JSONObject message) { runOnUiThread(this::reload); }
@@ -144,36 +163,58 @@ public class ConversationsActivity extends AppCompatActivity implements Realtime
     }
 
     private void account() {
-        Session s = new Session(this);
-        new AlertDialog.Builder(this)
-                .setTitle(s.displayName())
-                .setMessage("@" + s.username())
-                .setPositiveButton("Close", null)
-                .setNegativeButton("Sign out", (d, w) -> {
-                    Realtime.get().setListener(null);
-                    Realtime.get().disconnect();
-                    new Session(this).clear();
-                    startActivity(new Intent(this, LoginActivity.class));
-                    finish();
-                })
-                .show();
+        startActivity(new Intent(this, AccountActivity.class));
     }
 
-    /** Search people and open a conversation. Without this a new account has nowhere to start. */
+    /** Search people, message one, or gather a few into a group. */
     private void newMessage() {
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(Theme.dp(this, 18), Theme.dp(this, 8), Theme.dp(this, 18), 0);
+
         final EditText search = new EditText(this);
         search.setHint("Search by name, username or email");
         search.setHintTextColor(Theme.MUTED);
         search.setTextColor(Theme.TEXT);
+        search.setSingleLine(true);
         search.setBackground(Theme.round(Theme.PANEL_2, Theme.LINE, this, 12));
         search.setPadding(Theme.dp(this, 14), Theme.dp(this, 10), Theme.dp(this, 14), Theme.dp(this, 10));
         box.addView(search);
+
+        final java.util.LinkedHashMap<String, String> chosen = new java.util.LinkedHashMap<>();
+
+        final TextView picked = Ui.label(this, "", 12.5f, Theme.ACCENT, true);
+        picked.setPadding(0, Theme.dp(this, 10), 0, 0);
+        picked.setVisibility(View.GONE);
+        box.addView(picked);
+
+        final EditText groupName = new EditText(this);
+        groupName.setHint("Group name");
+        groupName.setHintTextColor(Theme.MUTED);
+        groupName.setTextColor(Theme.TEXT);
+        groupName.setSingleLine(true);
+        groupName.setBackground(Theme.round(Theme.PANEL_2, Theme.LINE, this, 12));
+        groupName.setPadding(Theme.dp(this, 14), Theme.dp(this, 10), Theme.dp(this, 14), Theme.dp(this, 10));
+        LinearLayout.LayoutParams glp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        glp.topMargin = Theme.dp(this, 10);
+        groupName.setLayoutParams(glp);
+        groupName.setVisibility(View.GONE);
+        box.addView(groupName);
+
+        final TextView create = Ui.label(this, "Create group", 14, Color.WHITE, true);
+        create.setGravity(Gravity.CENTER);
+        create.setPadding(0, Theme.dp(this, 11), 0, Theme.dp(this, 11));
+        create.setBackground(Theme.gradient(this, 14));
+        LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        clp.topMargin = Theme.dp(this, 10);
+        create.setLayoutParams(clp);
+        create.setVisibility(View.GONE);
+        box.addView(create);
+
         final LinearLayout results = new LinearLayout(this);
         results.setOrientation(LinearLayout.VERTICAL);
         box.addView(results);
+
         ScrollView scroll = new ScrollView(this);
         scroll.addView(box);
         final AlertDialog dialog = new AlertDialog.Builder(this)
@@ -181,6 +222,40 @@ public class ConversationsActivity extends AppCompatActivity implements Realtime
                 .setView(scroll)
                 .setNegativeButton("Cancel", null)
                 .create();
+
+        final Runnable refresh = () -> {
+            boolean any = !chosen.isEmpty();
+            picked.setVisibility(any ? View.VISIBLE : View.GONE);
+            groupName.setVisibility(any ? View.VISIBLE : View.GONE);
+            create.setVisibility(any ? View.VISIBLE : View.GONE);
+            if (any) picked.setText(chosen.size() + " in the group: " + android.text.TextUtils.join(", ", chosen.values()) + "  (tap to clear)");
+        };
+        picked.setOnClickListener(v -> { chosen.clear(); results.removeAllViews(); refresh.run(); });
+
+        create.setOnClickListener(v -> {
+            final String title = groupName.getText().toString().trim();
+            final JSONArray ids = new JSONArray();
+            for (String id : chosen.keySet()) ids.put(id);
+            new Thread(() -> {
+                try {
+                    JSONObject res = Api.get(ConversationsActivity.this)
+                            .group(title.isEmpty() ? "New group" : title, ids);
+                    JSONObject conv = res.optJSONObject("conversation");
+                    final String convId = conv != null ? conv.optString("id") : res.optString("id");
+                    final String convTitle = conv != null ? conv.optString("title") : title;
+                    runOnUiThread(() -> {
+                        dialog.dismiss();
+                        Intent intent = new Intent(ConversationsActivity.this, ChatActivity.class);
+                        intent.putExtra("conversationId", convId);
+                        intent.putExtra("title", convTitle);
+                        startActivity(intent);
+                    });
+                } catch (Exception e) {
+                    runOnUiThread(() -> empty.setText(e.getMessage()));
+                }
+            }).start();
+        });
+
         search.addTextChangedListener(new TextWatcher() {
             public void beforeTextChanged(CharSequence s, int a, int b, int c) { }
             public void afterTextChanged(Editable s) { }
@@ -190,7 +265,7 @@ public class ConversationsActivity extends AppCompatActivity implements Realtime
                 new Thread(() -> {
                     try {
                         final JSONArray users = Api.get(ConversationsActivity.this).searchUsers(q);
-                        runOnUiThread(() -> showPeople(results, users, dialog));
+                        runOnUiThread(() -> showPeople(results, users, dialog, chosen, refresh));
                     } catch (Exception ignored) { }
                 }).start();
             }
@@ -198,44 +273,69 @@ public class ConversationsActivity extends AppCompatActivity implements Realtime
         dialog.show();
     }
 
-    private void showPeople(LinearLayout results, JSONArray users, AlertDialog dialog) {
+    private void showPeople(LinearLayout results, JSONArray users, AlertDialog dialog,
+                            java.util.LinkedHashMap<String, String> chosen, Runnable refresh) {
         results.removeAllViews();
         if (users == null) return;
         for (int i = 0; i < users.length(); i++) {
             final JSONObject u = users.optJSONObject(i);
             if (u == null) continue;
+            final String id = u.optString("id");
+            final String name = u.optString("displayName");
+
             LinearLayout row = new LinearLayout(this);
             row.setOrientation(LinearLayout.HORIZONTAL);
             row.setGravity(Gravity.CENTER_VERTICAL);
             row.setPadding(0, Theme.dp(this, 10), 0, Theme.dp(this, 10));
-            row.addView(Ui.avatar(this, u.optString("displayName"), 40, u.optBoolean("online", false)));
+            row.addView(Ui.avatar(this, name, 40, u.optBoolean("online", false)));
             LinearLayout who = new LinearLayout(this);
             who.setOrientation(LinearLayout.VERTICAL);
             who.setPadding(Theme.dp(this, 12), 0, 0, 0);
-            who.addView(Ui.label(this, u.optString("displayName"), 15, Theme.TEXT, true));
+            who.addView(Ui.label(this, name, 15, Theme.TEXT, true));
             who.addView(Ui.label(this, "@" + u.optString("username"), 12, Theme.MUTED, false));
             row.addView(who, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-            final String id = u.optString("id");
-            final String name = u.optString("displayName");
+
+            final TextView add = Ui.label(this, chosen.containsKey(id) ? "\u2713" : "+", 18,
+                    chosen.containsKey(id) ? Theme.ACCENT : Theme.MUTED, true);
+            add.setGravity(Gravity.CENTER);
+            add.setPadding(Theme.dp(this, 12), Theme.dp(this, 4), Theme.dp(this, 4), Theme.dp(this, 4));
+            add.setContentDescription("Add " + name + " to a group");
+            add.setOnClickListener(v -> {
+                if (chosen.containsKey(id)) chosen.remove(id);
+                else chosen.put(id, name);
+                add.setText(chosen.containsKey(id) ? "\u2713" : "+");
+                add.setTextColor(chosen.containsKey(id) ? Theme.ACCENT : Theme.MUTED);
+                refresh.run();
+            });
+            row.addView(add);
+
             row.setClickable(true);
             row.setFocusable(true);
             row.setContentDescription("Message " + name);
-            row.setOnClickListener(v -> new Thread(() -> {
-                try {
-                    JSONObject res = Api.get(ConversationsActivity.this).direct(id);
-                    JSONObject conv = res.optJSONObject("conversation");
-                    final String convId = conv != null ? conv.optString("id") : res.optString("id");
-                    runOnUiThread(() -> {
-                        dialog.dismiss();
-                        Intent intent = new Intent(ConversationsActivity.this, ChatActivity.class);
-                        intent.putExtra("conversationId", convId);
-                        intent.putExtra("title", name);
-                        startActivity(intent);
-                    });
-                } catch (Exception e) {
-                    runOnUiThread(() -> empty.setText(e.getMessage()));
+            row.setOnClickListener(v -> {
+                if (!chosen.isEmpty()) {
+                    if (chosen.containsKey(id)) chosen.remove(id);
+                    else chosen.put(id, name);
+                    refresh.run();
+                    return;
                 }
-            }).start());
+                new Thread(() -> {
+                    try {
+                        JSONObject res = Api.get(ConversationsActivity.this).direct(id);
+                        JSONObject conv = res.optJSONObject("conversation");
+                        final String convId = conv != null ? conv.optString("id") : res.optString("id");
+                        runOnUiThread(() -> {
+                            dialog.dismiss();
+                            Intent intent = new Intent(ConversationsActivity.this, ChatActivity.class);
+                            intent.putExtra("conversationId", convId);
+                            intent.putExtra("title", name);
+                            startActivity(intent);
+                        });
+                    } catch (Exception e) {
+                        runOnUiThread(() -> empty.setText(e.getMessage()));
+                    }
+                }).start();
+            });
             results.addView(row);
         }
     }

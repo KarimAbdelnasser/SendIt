@@ -177,4 +177,89 @@ public final class Api {
         } catch (JSONException ignored) { }
         return post("/api/conversations/group", json);
     }
+
+    /** PATCH, DELETE and the rest, so the client has one place that talks HTTP. */
+    private JSONObject send(String method, String path, JSONObject json) throws IOException {
+        if (transport != null) {
+            try { return new JSONObject(transport.send(method, path, json)); }
+            catch (JSONException e) { throw new IOException("bad fixture"); }
+        }
+        RequestBody rb = RequestBody.create(json == null ? "{}" : json.toString(), MediaType.parse("application/json"));
+        Request.Builder b = req(path);
+        if ("PATCH".equals(method)) b.patch(rb);
+        else if ("DELETE".equals(method)) b.delete();
+        else b.post(rb);
+        return body(http.newCall(b.build()).execute());
+    }
+
+    public JSONObject updateProfile(String displayName, String username, String bio) throws IOException {
+        JSONObject json = new JSONObject();
+        try {
+            json.put("displayName", displayName);
+            json.put("username", username);
+            json.put("bio", bio);
+        } catch (JSONException ignored) { }
+        return send("PATCH", "/api/users/me", json);
+    }
+
+    public JSONObject setAvatar(String mediaId) throws IOException {
+        JSONObject json = new JSONObject();
+        try { json.put("avatarId", mediaId); } catch (JSONException ignored) { }
+        return send("PATCH", "/api/users/me", json);
+    }
+
+    public JSONObject changePassword(String current, String next) throws IOException {
+        JSONObject json = new JSONObject();
+        try {
+            json.put("currentPassword", current);
+            json.put("newPassword", next);
+        } catch (JSONException ignored) { }
+        return post("/api/auth/password", json);
+    }
+
+    public JSONObject deleteAccount() throws IOException {
+        return send("DELETE", "/api/users/me", null);
+    }
+
+    public JSONObject me() throws IOException { return get("/api/auth/me"); }
+
+    public JSONArray blockedUsers() throws IOException {
+        JSONArray users = get("/api/users/blocked").optJSONArray("users");
+        return users == null ? new JSONArray() : users;
+    }
+
+    public JSONObject block(String userId) throws IOException {
+        return send("POST", "/api/users/" + userId + "/block", new JSONObject());
+    }
+
+    public JSONObject unblock(String userId) throws IOException {
+        return send("DELETE", "/api/users/" + userId + "/block", null);
+    }
+
+    public JSONObject report(String conversationId, String userId, String reason, String note) throws IOException {
+        JSONObject json = new JSONObject();
+        try {
+            if (conversationId != null) json.put("conversationId", conversationId);
+            if (userId != null) json.put("userId", userId);
+            json.put("reason", reason);
+            json.put("note", note == null ? "" : note);
+        } catch (JSONException ignored) { }
+        return post("/api/reports", json);
+    }
+
+    public JSONObject renameGroup(String conversationId, String title) throws IOException {
+        JSONObject json = new JSONObject();
+        try { json.put("title", title); } catch (JSONException ignored) { }
+        return send("PATCH", "/api/conversations/" + conversationId, json);
+    }
+
+    public JSONObject leaveGroup(String conversationId, String userId) throws IOException {
+        return send("DELETE", "/api/conversations/" + conversationId + "/members/" + userId, null);
+    }
+
+    public JSONArray searchInConversation(String conversationId, String q) throws IOException {
+        JSONArray msgs = get("/api/conversations/" + conversationId + "/search?q=" + Uri.encode(q))
+                .optJSONArray("messages");
+        return msgs == null ? new JSONArray() : msgs;
+    }
 }

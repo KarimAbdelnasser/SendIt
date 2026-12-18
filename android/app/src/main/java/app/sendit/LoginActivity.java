@@ -221,6 +221,7 @@ public class LoginActivity extends AppCompatActivity {
                 JSONObject user = res.getJSONObject("user");
                 Api.get(this).session().save(res.getString("token"), user.getString("id"), user.getString("displayName"), user.getString("username"));
                 runOnUiThread(() -> {
+                    PushService.start(this);
                     startActivity(new Intent(this, ConversationsActivity.class));
                     finish();
                 });

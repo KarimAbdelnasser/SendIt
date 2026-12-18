@@ -21,7 +21,12 @@ public final class Realtime {
 
     private static Realtime instance;
     private Socket socket;
-    private Listener listener;
+    /**
+     * More than one part of the app listens at once: a screen, and the background service
+     * that turns a message into a notification. One listener replacing the other is how a
+     * message would silently stop arriving while the app is closed.
+     */
+    private final java.util.List<Listener> listeners = new java.util.concurrent.CopyOnWriteArrayList<>();
 
     private Realtime() {}
 
@@ -30,11 +35,18 @@ public final class Realtime {
         return instance;
     }
 
-    public void setListener(Listener l) { this.listener = l; }
+    public void addListener(Listener l) {
+        if (l != null && !listeners.contains(l)) listeners.add(l);
+    }
+
+    public void removeListener(Listener l) {
+        listeners.remove(l);
+    }
 
     public boolean connected() { return socket != null && socket.connected(); }
 
     public void connect(String baseUrl, String token) {
+        if (token == null || token.isEmpty()) return;
         if (socket != null && socket.connected()) return;
         try {
             IO.Options opts = new IO.Options();
@@ -50,32 +62,32 @@ public final class Realtime {
     private void bind() {
         socket.on(Socket.EVENT_CONNECT, args -> emitReadPending());
         socket.on("message:new", args -> {
-            if (listener != null && args.length > 0 && args[0] instanceof JSONObject) {
-                listener.onMessage((JSONObject) args[0]);
+            if (args.length > 0 && args[0] instanceof JSONObject) {
+                for (Listener l : listeners) l.onMessage((JSONObject) args[0]);
             }
         });
         socket.on("message:updated", args -> {
-            if (listener != null && args.length > 0 && args[0] instanceof JSONObject) {
-                listener.onMessageUpdated((JSONObject) args[0]);
+            if (args.length > 0 && args[0] instanceof JSONObject) {
+                for (Listener l : listeners) l.onMessageUpdated((JSONObject) args[0]);
             }
         });
         socket.on("typing", args -> {
-            if (listener == null || args.length == 0) return;
+            if (args.length == 0 || !(args[0] instanceof JSONObject)) return;
             JSONObject o = (JSONObject) args[0];
-            listener.onTyping(o.optString("conversationId"), o.optString("userId"), o.optBoolean("isTyping"));
+            for (Listener l : listeners) l.onTyping(o.optString("conversationId"), o.optString("userId"), o.optBoolean("isTyping"));
         });
         socket.on("presence", args -> {
-            if (listener == null || args.length == 0) return;
+            if (args.length == 0 || !(args[0] instanceof JSONObject)) return;
             JSONObject o = (JSONObject) args[0];
-            listener.onPresence(o.optString("userId"), o.optBoolean("online"));
+            for (Listener l : listeners) l.onPresence(o.optString("userId"), o.optBoolean("online"));
         });
         socket.on("conversation:read", args -> {
-            if (listener == null || args.length == 0) return;
+            if (args.length == 0 || !(args[0] instanceof JSONObject)) return;
             JSONObject o = (JSONObject) args[0];
-            listener.onRead(o.optString("conversationId"), o.optString("userId"));
+            for (Listener l : listeners) l.onRead(o.optString("conversationId"), o.optString("userId"));
         });
         socket.on("conversation:new", args -> {
-            if (listener != null) listener.onConversationsChanged();
+            for (Listener l : listeners) l.onConversationsChanged();
         });
     }
 

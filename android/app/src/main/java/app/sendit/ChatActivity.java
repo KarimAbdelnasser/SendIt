@@ -27,6 +27,7 @@ import android.widget.Toast;
 
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.ContextCompat;
 
@@ -97,16 +98,20 @@ public class ChatActivity extends AppCompatActivity implements Realtime.Listener
     protected void onStart() {
         super.onStart();
         Realtime rt = Realtime.get();
-        rt.setListener(this);
+        rt.addListener(this);
         rt.connect(Api.get(this).base(), Api.get(this).token());
         rt.setActive(conversationId);
+        PushService.activeConversationId = conversationId;
     }
 
     @Override
     protected void onStop() {
         super.onStop();
-        Realtime.get().setListener(null);
+        Realtime.get().removeListener(this);
         Realtime.get().typing(conversationId, false);
+        if (conversationId != null && conversationId.equals(PushService.activeConversationId)) {
+            PushService.activeConversationId = null;
+        }
     }
 
     /* ------------------------------------------------------------------ UI */
@@ -140,6 +145,15 @@ public class ChatActivity extends AppCompatActivity implements Realtime.Listener
         subtitle = Ui.label(this, "", 12.5f, Theme.MUTED, false);
         titles.addView(subtitle);
         header.addView(titles, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        TextView more = Ui.label(this, "\u22EE", 20, Theme.TEXT, false);
+        more.setGravity(Gravity.CENTER);
+        more.setPadding(Theme.dp(this, 10), 0, Theme.dp(this, 4), 0);
+        more.setContentDescription("Conversation options");
+        more.setClickable(true);
+        more.setFocusable(true);
+        more.setOnClickListener(v -> options());
+        header.addView(more);
         LinearLayout.LayoutParams headLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         headLp.setMargins(Theme.dp(this, 8), Theme.dp(this, 8), Theme.dp(this, 8), 0);
         root.addView(header, headLp);
@@ -637,4 +651,250 @@ public class ChatActivity extends AppCompatActivity implements Realtime.Listener
     }
 
     @Override public void onRead(String convId, String userId) { }
+
+    /* ------------------------------------------------------- options sheet */
+
+    /** Search, block and report, in the one place a person looks for them. */
+    private void options() {
+        final java.util.List<String> items = new java.util.ArrayList<>();
+        items.add("Search in conversation");
+        final String who = title == null || title.isEmpty() ? "this person" : title;
+        if (group) items.add("Group info");
+        if (!group && peerId != null) items.add("Block " + who);
+        items.add(group ? "Report this group" : "Report " + who);
+        new AlertDialog.Builder(this)
+                .setItems(items.toArray(new String[0]), (d, which) -> {
+                    String pick = items.get(which);
+                    if (pick.startsWith("Search")) search();
+                    else if (pick.startsWith("Group info")) groupInfo();
+                    else if (pick.startsWith("Block")) blockPerson();
+                    else report();
+                })
+                .show();
+    }
+
+    private void search() {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(Theme.dp(this, 18), Theme.dp(this, 8), Theme.dp(this, 18), 0);
+
+        final EditText query = new EditText(this);
+        query.setHint("Search this conversation");
+        query.setHintTextColor(Theme.MUTED);
+        query.setTextColor(Theme.TEXT);
+        query.setSingleLine(true);
+        query.setBackground(Theme.round(Theme.PANEL_2, Theme.LINE, this, 12));
+        query.setPadding(Theme.dp(this, 14), Theme.dp(this, 10), Theme.dp(this, 14), Theme.dp(this, 10));
+        box.addView(query);
+
+        final LinearLayout results = new LinearLayout(this);
+        results.setOrientation(LinearLayout.VERTICAL);
+        box.addView(results);
+
+        ScrollView scroll = new ScrollView(this);
+        scroll.addView(box);
+        final AlertDialog dialog = new AlertDialog.Builder(this)
+                .setTitle("Search in conversation")
+                .setView(scroll)
+                .setNegativeButton("Close", null)
+                .create();
+        query.addTextChangedListener(new TextWatcher() {
+            public void beforeTextChanged(CharSequence s, int a, int b, int c) { }
+            public void afterTextChanged(Editable s) { }
+            public void onTextChanged(CharSequence s, int a, int b, int c) {
+                final String text = s.toString().trim();
+                if (text.length() < 2) { results.removeAllViews(); return; }
+                new Thread(() -> {
+                    try {
+                        final JSONArray hits = Api.get(ChatActivity.this).searchInConversation(conversationId, text);
+                        runOnUiThread(() -> renderHits(results, hits));
+                    } catch (Exception ignored) { }
+                }).start();
+            }
+        });
+        dialog.show();
+    }
+
+    private void renderHits(LinearLayout results, JSONArray hits) {
+        results.removeAllViews();
+        if (hits == null || hits.length() == 0) {
+            TextView none = Ui.label(this, "No matches.", 13, Theme.MUTED, false);
+            none.setPadding(0, Theme.dp(this, 12), 0, 0);
+            results.addView(none);
+            return;
+        }
+        SimpleDateFormat clock = new SimpleDateFormat("d MMM, h:mm a", Locale.getDefault());
+        for (int i = 0; i < hits.length(); i++) {
+            JSONObject m = hits.optJSONObject(i);
+            if (m == null) continue;
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.VERTICAL);
+            row.setPadding(0, Theme.dp(this, 10), 0, Theme.dp(this, 10));
+            String type = m.optString("type", "text");
+            String text = "text".equals(type) ? m.optString("text", "") : ("image".equals(type) ? "Photo" : "Voice message");
+            row.addView(Ui.label(this, text, 14, Theme.TEXT, false));
+            row.addView(Ui.label(this, clock.format(parseDate(m.optString("createdAt"))), 11, Theme.MUTED, false));
+            results.addView(row);
+        }
+    }
+
+    private void blockPerson() {
+        if (peerId == null) return;
+        final String who = title == null || title.isEmpty() ? "this person" : title;
+        new AlertDialog.Builder(this)
+                .setTitle("Block " + who + "?")
+                .setMessage("They cannot message you, and this conversation leaves your list. You can unblock them from your account.")
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton("Block", (d, w) -> new Thread(() -> {
+                    try {
+                        Api.get(this).block(peerId);
+                        runOnUiThread(() -> {
+                            Toast.makeText(this, "Blocked " + who + ".", Toast.LENGTH_SHORT).show();
+                            finish();
+                        });
+                    } catch (Exception e) {
+                        runOnUiThread(() -> Toast.makeText(this, e.getMessage(), Toast.LENGTH_LONG).show());
+                    }
+                }).start())
+                .show();
+    }
+
+    private void report() {
+        final String[] labels = {"Spam", "Harassment", "Hate speech", "Nudity or sexual content",
+                "Violence", "Pretending to be someone", "Something else"};
+        final String[] keys = {"spam", "harassment", "hate", "nudity", "violence", "impersonation", "other"};
+        String who = title == null || title.isEmpty() ? "this person" : title;
+        new AlertDialog.Builder(this)
+                .setTitle(group ? "Report this group" : "Report " + who)
+                .setItems(labels, (d, which) -> askForNote(keys[which]))
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
+    private void askForNote(final String reason) {
+        final EditText note = new EditText(this);
+        note.setHint("What happened? (optional)");
+        note.setHintTextColor(Theme.MUTED);
+        note.setTextColor(Theme.TEXT);
+        note.setMinLines(2);
+        note.setBackground(Theme.round(Theme.PANEL_2, Theme.LINE, this, 12));
+        note.setPadding(Theme.dp(this, 14), Theme.dp(this, 10), Theme.dp(this, 14), Theme.dp(this, 10));
+        FrameLayout wrap = new FrameLayout(this);
+        wrap.setPadding(Theme.dp(this, 18), Theme.dp(this, 8), Theme.dp(this, 18), 0);
+        wrap.addView(note);
+        new AlertDialog.Builder(this)
+                .setTitle("Send a report")
+                .setView(wrap)
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton("Send", (d, w) -> sendReport(reason, note.getText().toString().trim()))
+                .show();
+    }
+
+    private void sendReport(final String reason, final String note) {
+        new Thread(() -> {
+            try {
+                Api.get(this).report(group ? null : conversationId, group ? null : peerId, reason, note);
+                runOnUiThread(() -> Toast.makeText(this, "Report sent. Thank you.", Toast.LENGTH_SHORT).show());
+            } catch (Exception e) {
+                runOnUiThread(() -> Toast.makeText(this, e.getMessage(), Toast.LENGTH_LONG).show());
+            }
+        }).start();
+    }
+
+    /* ---------------------------------------------------------- group info */
+
+    private void groupInfo() {
+        new Thread(() -> {
+            try {
+                final JSONObject conv = Api.get(this).conversation(conversationId).optJSONObject("conversation");
+                runOnUiThread(() -> showGroupInfo(conv));
+            } catch (Exception e) {
+                runOnUiThread(() -> Toast.makeText(this, e.getMessage(), Toast.LENGTH_LONG).show());
+            }
+        }).start();
+    }
+
+    private void showGroupInfo(JSONObject conv) {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(Theme.dp(this, 18), Theme.dp(this, 10), Theme.dp(this, 18), 0);
+
+        JSONArray members = conv == null ? null : conv.optJSONArray("members");
+        if (members != null) {
+            for (int i = 0; i < members.length(); i++) {
+                JSONObject m = members.optJSONObject(i);
+                if (m == null) continue;
+                LinearLayout row = new LinearLayout(this);
+                row.setOrientation(LinearLayout.HORIZONTAL);
+                row.setGravity(Gravity.CENTER_VERTICAL);
+                row.setPadding(0, Theme.dp(this, 7), 0, Theme.dp(this, 7));
+                row.addView(Ui.avatar(this, m.optString("displayName"), 34, m.optBoolean("online", false)));
+                LinearLayout who = new LinearLayout(this);
+                who.setOrientation(LinearLayout.VERTICAL);
+                who.setPadding(Theme.dp(this, 12), 0, 0, 0);
+                String label = m.optString("displayName");
+                if (m.optString("id").equals(myId)) label = label + " (you)";
+                who.addView(Ui.label(this, label, 14.5f, Theme.TEXT, true));
+                who.addView(Ui.label(this, "@" + m.optString("username"), 11.5f, Theme.MUTED, false));
+                row.addView(who);
+                box.addView(row);
+            }
+        }
+
+        final EditText name = new EditText(this);
+        name.setText(title == null ? "" : title);
+        name.setHint("Group name");
+        name.setHintTextColor(Theme.MUTED);
+        name.setTextColor(Theme.TEXT);
+        name.setSingleLine(true);
+        name.setBackground(Theme.round(Theme.PANEL_2, Theme.LINE, this, 12));
+        name.setPadding(Theme.dp(this, 14), Theme.dp(this, 10), Theme.dp(this, 14), Theme.dp(this, 10));
+        LinearLayout.LayoutParams nlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        nlp.topMargin = Theme.dp(this, 14);
+        name.setLayoutParams(nlp);
+        box.addView(name);
+
+        ScrollView scroll = new ScrollView(this);
+        scroll.addView(box);
+        final AlertDialog dialog = new AlertDialog.Builder(this)
+                .setTitle("Group info")
+                .setView(scroll)
+                .setNegativeButton("Close", null)
+                .setPositiveButton("Save name", (d, w) -> rename(name.getText().toString().trim()))
+                .setNeutralButton("Leave group", (d, w) -> confirmLeave())
+                .create();
+        dialog.show();
+    }
+
+    private void rename(final String next) {
+        if (next.isEmpty()) return;
+        new Thread(() -> {
+            try {
+                Api.get(this).renameGroup(conversationId, next);
+                runOnUiThread(() -> {
+                    title = next;
+                    if (nameView != null) nameView.setText(next);
+                    Toast.makeText(this, "Group renamed.", Toast.LENGTH_SHORT).show();
+                });
+            } catch (Exception e) {
+                runOnUiThread(() -> Toast.makeText(this, e.getMessage(), Toast.LENGTH_LONG).show());
+            }
+        }).start();
+    }
+
+    private void confirmLeave() {
+        new AlertDialog.Builder(this)
+                .setTitle("Leave this group?")
+                .setMessage("It disappears from your list. The others keep the conversation.")
+                .setNegativeButton("Stay", null)
+                .setPositiveButton("Leave", (d, w) -> new Thread(() -> {
+                    try {
+                        Api.get(this).leaveGroup(conversationId, myId);
+                        runOnUiThread(this::finish);
+                    } catch (Exception e) {
+                        runOnUiThread(() -> Toast.makeText(this, e.getMessage(), Toast.LENGTH_LONG).show());
+                    }
+                }).start())
+                .show();
+    }
 }

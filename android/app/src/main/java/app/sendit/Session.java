@@ -25,5 +25,13 @@ public final class Session {
                 .apply();
     }
 
+    /** After the profile is edited, so the header shows the new name without a reload. */
+    public void updateProfile(String displayName, String username) {
+        prefs.edit()
+                .putString("display_name", displayName)
+                .putString("username", username)
+                .apply();
+    }
+
     public void clear() { prefs.edit().clear().apply(); }
 }

@@ -16,12 +16,15 @@ import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
 import org.robolectric.annotation.GraphicsMode;
 import org.robolectric.android.controller.ActivityController;
+import org.robolectric.shadows.ShadowAlertDialog;
 
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
 
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
 /** Renders every screen at phone size and writes PNGs, so the UI is looked at, not assumed. */
@@ -113,6 +116,11 @@ public class ShotsTest {
         shoot(list.get(), "02-conversations");
         list.pause().stop().destroy();
 
+        ActivityController<AccountActivity> account = Robolectric.buildActivity(AccountActivity.class).setup();
+        Thread.sleep(400);
+        shoot(account.get(), "08-account");
+        account.pause().stop().destroy();
+
         messagesFixture = "messages.json";
         openChat(host, "c1", "Basel Nabil", "03-chat");
 
@@ -151,6 +159,130 @@ public class ShotsTest {
             Thread.sleep(500);
             shoot(chat.get(), "07-send-pill");
         }
+        chat.pause().stop().destroy();
+    }
+
+    private void idle() {
+        org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();
+    }
+
+    private View byText(View root, String text) {
+        if (root instanceof android.widget.TextView && text.contentEquals(((android.widget.TextView) root).getText())) return root;
+        if (root instanceof android.view.ViewGroup) {
+            android.view.ViewGroup g = (android.view.ViewGroup) root;
+            for (int i = 0; i < g.getChildCount(); i++) {
+                View hit = byText(g.getChildAt(i), text);
+                if (hit != null) return hit;
+            }
+        }
+        return null;
+    }
+
+    private View byDescription(View root, String description) {
+        if (description.contentEquals(root.getContentDescription() == null ? "" : root.getContentDescription())) return root;
+        if (root instanceof android.view.ViewGroup) {
+            android.view.ViewGroup g = (android.view.ViewGroup) root;
+            for (int i = 0; i < g.getChildCount(); i++) {
+                View hit = byDescription(g.getChildAt(i), description);
+                if (hit != null) return hit;
+            }
+        }
+        return null;
+    }
+
+    /** The conversation menu has to offer search, block and report, and blocking has to reach the API. */
+    @Test
+    public void chatOptionsBlockAndReport() throws Exception {
+        new Session(org.robolectric.RuntimeEnvironment.getApplication())
+                .save("test-token", "u1", "Amina Fouad", "amina");
+        final java.util.List<String> calls = new java.util.ArrayList<>();
+        Api.setTransport((method, path, body) -> {
+            calls.add(method + " " + path);
+            if (path.contains("/messages")) return fixture("messages.json");
+            if (path.matches(".*/api/conversations/[^/?]+$")) {
+                String id = path.substring(path.lastIndexOf('/') + 1);
+                return "{\"conversation\":" + singleConversation(id) + "}";
+            }
+            if (path.startsWith("/api/conversations")) return fixture("conversations.json");
+            return "{}";
+        });
+
+        Intent intent = new Intent(org.robolectric.RuntimeEnvironment.getApplication(), ChatActivity.class);
+        intent.putExtra("conversationId", "c1");
+        intent.putExtra("title", "Basel Nabil");
+        ActivityController<ChatActivity> chat = Robolectric.buildActivity(ChatActivity.class, intent).setup();
+        Thread.sleep(400);
+
+        View more = byDescription(chat.get().getWindow().getDecorView(), "Conversation options");
+        assertNotNull("the conversation menu is on screen", more);
+        more.performClick();
+        idle();
+
+        android.app.Dialog menu = org.robolectric.shadows.ShadowDialog.getLatestDialog();
+        assertNotNull("the menu opened", menu);
+        android.widget.ListView list = find(menu.getWindow().getDecorView(), android.widget.ListView.class);
+        assertNotNull("the menu has items", list);
+        assertEquals("search, block, report", 3, list.getAdapter().getCount());
+        assertEquals("Search in conversation", list.getAdapter().getItem(0));
+        assertEquals("Block Basel Nabil", list.getAdapter().getItem(1));
+        assertEquals("Report Basel Nabil", list.getAdapter().getItem(2));
+
+        list.performItemClick(null, 1, 0);
+        idle();
+        android.app.Dialog confirm = org.robolectric.shadows.ShadowDialog.getLatestDialog();
+        assertNotNull(confirm);
+        assertTrue("a confirmation replaces the menu", confirm != menu);
+        View blockButton = byText(confirm.getWindow().getDecorView(), "Block");
+        assertNotNull("the confirm dialog has a Block button", blockButton);
+        blockButton.performClick();
+        idle();
+        Thread.sleep(400);
+
+        assertTrue("block reached the API: " + calls, calls.contains("POST /api/users/u2/block"));
+        chat.pause().stop().destroy();
+    }
+
+    /** A group's menu has to offer its info, not a block on a person who is not there. */
+    @Test
+    public void groupOptionsOfferInfo() throws Exception {
+        new Session(org.robolectric.RuntimeEnvironment.getApplication())
+                .save("test-token", "u1", "Amina Fouad", "amina");
+        Api.setTransport((method, path, body) -> {
+            if (path.contains("/messages")) return fixture("messages-group.json");
+            if (path.matches(".*/api/conversations/[^/?]+$")) {
+                String id = path.substring(path.lastIndexOf('/') + 1);
+                return "{\"conversation\":" + singleConversation(id) + "}";
+            }
+            if (path.startsWith("/api/conversations")) return fixture("conversations.json");
+            return "{}";
+        });
+
+        Intent intent = new Intent(org.robolectric.RuntimeEnvironment.getApplication(), ChatActivity.class);
+        intent.putExtra("conversationId", "c2");
+        intent.putExtra("title", "Weekend plans");
+        ActivityController<ChatActivity> chat = Robolectric.buildActivity(ChatActivity.class, intent).setup();
+        Thread.sleep(400);
+
+        View more = byDescription(chat.get().getWindow().getDecorView(), "Conversation options");
+        assertNotNull(more);
+        more.performClick();
+        idle();
+
+        android.app.Dialog menu = org.robolectric.shadows.ShadowDialog.getLatestDialog();
+        assertNotNull("the group menu opened", menu);
+        android.widget.ListView list = find(menu.getWindow().getDecorView(), android.widget.ListView.class);
+        assertNotNull(list);
+        assertEquals("search, group info, report", 3, list.getAdapter().getCount());
+        assertEquals("Search in conversation", list.getAdapter().getItem(0));
+        assertEquals("Group info", list.getAdapter().getItem(1));
+        assertEquals("Report this group", list.getAdapter().getItem(2));
+
+        list.performItemClick(null, 1, 0);
+        idle();
+        android.app.Dialog info = org.robolectric.shadows.ShadowDialog.getLatestDialog();
+        assertNotNull("group info opened", info);
+        assertTrue("group info replaces the menu", info != menu);
+        assertNotNull("group info lists the members", find(info.getWindow().getDecorView(), android.widget.EditText.class));
         chat.pause().stop().destroy();
     }
 }
