@@ -8,13 +8,18 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.view.ViewGroup;
+import androidx.core.view.OneShotPreDrawListener;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
 
 import org.json.JSONObject;
 
@@ -26,6 +31,10 @@ public class LoginActivity extends AppCompatActivity {
     private EditText identifierField;
     private EditText passwordField;
     private TextView errorView;
+    private ScrollView scroll;
+    private View actionButton;
+    private boolean imeVisible;
+    private boolean revealQueued;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -40,9 +49,61 @@ public class LoginActivity extends AppCompatActivity {
     }
 
     private void show() {
-        LinearLayout root = build();
-        setContentView(root);
-        Edge.padAll(root);
+        imeVisible = false;
+        revealQueued = false;
+        LinearLayout column = build();
+        scroll = new ScrollView(this);
+        scroll.setFillViewport(true);
+        scroll.setClipToPadding(true);
+        scroll.setBackgroundColor(Theme.BG);
+        scroll.addView(column, new ScrollView.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        setContentView(scroll);
+        applyInsets();
+    }
+
+    /**
+     * The status bar and the keyboard are padding on the scroll view, not on the column, so the
+     * column keeps its exact look while the view is free to scroll clear of the keyboard.
+     */
+    private void applyInsets() {
+        ViewCompat.setOnApplyWindowInsetsListener(scroll, (v, wi) -> {
+            Insets bars = wi.getInsets(WindowInsetsCompat.Type.systemBars());
+            Insets ime = wi.getInsets(WindowInsetsCompat.Type.ime());
+            v.setPadding(0, bars.top, 0, Math.max(bars.bottom, ime.bottom));
+            imeVisible = ime.bottom > bars.bottom;
+            ensureActionVisible();
+            return wi;
+        });
+        ViewCompat.requestApplyInsets(scroll);
+    }
+
+    /** Scrolls until the submit button sits fully above the keyboard, with real clearance. */
+    private void ensureActionVisible() {
+        if (!imeVisible || revealQueued || scroll == null || actionButton == null
+                || !(scroll.findFocus() instanceof EditText)) return;
+        final ScrollView viewport = scroll;
+        final View action = actionButton;
+        revealQueued = true;
+        OneShotPreDrawListener.add(viewport, () -> {
+            if (scroll != viewport) return;
+            revealQueued = false;
+            if (!imeVisible || !(viewport.findFocus() instanceof EditText)) return;
+            int[] origin = new int[2];
+            int[] button = new int[2];
+            viewport.getLocationInWindow(origin);
+            action.getLocationInWindow(button);
+            int buttonBottom = button[1] - origin[1] + action.getHeight();
+            int limit = viewport.getHeight() - viewport.getPaddingBottom() - Theme.dp(this, 20);
+            if (buttonBottom > limit) viewport.scrollBy(0, buttonBottom - limit);
+        });
+        viewport.invalidate();
+    }
+
+    private void watchFocus(EditText field) {
+        field.setOnFocusChangeListener((v, hasFocus) -> {
+            if (hasFocus) ensureActionVisible();
+        });
     }
 
     private EditText input(String hint, int inputType) {
@@ -110,6 +171,10 @@ public class LoginActivity extends AppCompatActivity {
         card.addView(emailField);
         card.addView(identifierField);
         card.addView(passwordField);
+        watchFocus(nameField);
+        watchFocus(emailField);
+        watchFocus(identifierField);
+        watchFocus(passwordField);
 
         Button action = new Button(this);
         action.setText(signUp ? "Create account" : "Sign in");
@@ -122,6 +187,7 @@ public class LoginActivity extends AppCompatActivity {
         actionLp.topMargin = Theme.dp(this, 6);
         action.setLayoutParams(actionLp);
         action.setOnClickListener(v -> submit());
+        actionButton = action;
         card.addView(action);
 
         TextView toggle = Ui.label(this, signUp ? "I already have an account" : "Create an account", 14, Theme.ACCENT, false);
