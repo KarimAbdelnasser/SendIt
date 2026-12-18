@@ -15,6 +15,8 @@ Yes, it collects. It does **not** share data with third parties: there is no ana
 | Photos | Yes | User content: photos you send as messages, and your avatar | Optional | `routes/media.js` (GridFS), `Message.media` |
 | Audio (voice notes) | Yes | User content: voice messages you record | Optional | `ChatActivity` recorder, `routes/media.js` |
 | Messages (other in-app content) | Yes | App functionality: the text you send | Optional | `Message.text` |
+| Reports (other in-app content) | Yes | Safety: the reason and note you send when you report a person or a group | Optional | `Report.reason`, `Report.note`, `routes/reports.js` |
+| Blocked people (user IDs) | Yes | Safety: the list of accounts you blocked, so direct messages from them stop | Optional | `User.blocked`, `routes/users.js` |
 | Approximate location | No | Not requested; no location permission in the manifest | | `AndroidManifest.xml` |
 | Precise location | No | Same | | |
 | Personal info: address, phone, race, religion, sexual orientation, political views | No | Never asked for | | |
@@ -36,10 +38,26 @@ Yes.
 - Public web page: https://sendit-u1c7.onrender.com/account-deletion
 
 ## Data retention
-Data is kept until the account is deleted. There is no separate retention period and no archive.
+Messages, media and the blocked list are kept until the account is deleted. There is no
+separate retention period and no archive.
+
+A report is the one thing that outlives the account: it is kept after deletion as the
+record of a safety problem, without the reporter's name attached, so the same person
+cannot be reported and forgotten repeatedly. The privacy policy says this in the same
+words, under "Deleting your data".
 
 ## Children
 The app is not directed at children under 13. The listing is rated for everyone but the target audience is 13+.
+
+## User-generated content
+SendIt carries messages between people, so the app provides the controls Play asks for:
+- Block a person from the conversation's contact sheet. Blocking stops direct messages in
+  both directions and hides the thread; the person is not told.
+- Report a person or a group from the same sheet, with a reason and an optional note. The
+  report is stored with the conversation for the operator to review; the reporter's name is
+  never shown to the reported person.
+- The operator's review queue is `GET /api/reports`, available only to the address in
+  `SENDIT_ADMIN_EMAIL`, and a report can be marked reviewed or actioned there.
 
 ## Security practices
 - Passwords are stored as bcrypt hashes, never in plain text (`server/src/auth.js`).

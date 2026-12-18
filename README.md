@@ -18,26 +18,39 @@ state, media, and two clients against the same API.
 - Typing indicators, online and last-seen presence, unread counts.
 - Per-message sent / delivered / read state. Anything sent while a recipient was offline is marked delivered when their socket reconnects.
 - Day separators, message grouping, in-conversation search, people search by name, username or email.
-- Web push notifications over VAPID. The Android client notifies while connected.
+- Notifications: web push over VAPID, and on Android a background connection that turns a new message into a notification while the app is closed.
+- Blocking and reporting. Blocking stops direct messages in both directions and hides the thread; a report is stored with its reason and note for the person who runs the app to review.
 
 ## Architecture
 
 ```
 server/                  Node 22, Express, Socket.IO, MongoDB (Mongoose)
-  src/models/            User, Conversation, Message
-  src/routes/            auth, users, conversations, messages, media, push
+  src/models/            User, Conversation, Message, Report
+  src/routes/            auth, users, conversations, messages, media, push, reports
   src/realtime.js        socket auth, presence, typing, receipts, fan-out
   public/                web client, no build step
 android/                 native Android client, Java, minSdk 24
   app/src/main/java/app/sendit/
     Api.java             the whole HTTP surface
     Realtime.java        Socket.IO client
-    ChatActivity.java    messages, grouping, photo and voice capture
+    ChatActivity.java    messages, grouping, photo and voice capture, search, block, report
+    AccountActivity.java profile, photo, password, blocked people, delete account
+    PushService.java     keeps the socket open so a closed app still notifies
   app/src/test/java/app/sendit/ShotsTest.java   renders every screen to a PNG with no device
 ```
 
 The database URI is assembled at runtime from `MONGODB_HOST`, `MONGODB_USER` and
 `MONGODB_PASS`, so no credential ever exists as one string in the repo.
+
+### Notifications
+
+The web client subscribes to push and the server sends to it when a message arrives for
+someone who is not connected. Android does not use Firebase Cloud Messaging: creating a
+Firebase project on the account has failed twice, so the app keeps its own socket open in
+a foreground service (`PushService`) and posts the notification itself. That works with no
+Google project, and it is the reason the app shows one low-importance ongoing notification
+while it is running. If a Firebase project ever exists, `server/src/routes/push.js` is the
+single place a send path would be added.
 
 ### Environment
 
@@ -64,6 +77,7 @@ cd server
 node smoke.js        # API end to end against an in-memory MongoDB
 node verify-web.js   # two browsers: text, photo, voice note, typing, receipts, screenshots
 node verify-live.js  # the same against the deployed site, then a reload to prove persistence
+node verify-safety.js # two browsers: report a conversation, block a person, unblock from the profile
 cd ../android
 ./gradlew :app:testDebugUnitTest   # renders the app screens to PNGs
 ```

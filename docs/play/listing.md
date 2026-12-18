@@ -4,7 +4,7 @@
 SendIt
 
 ## Short description (80 characters max)
-Fast, private messaging with photos and voice notes.
+Fast, private messaging with photos, voice notes and groups.
 
 ## Full description (4000 characters max)
 SendIt is a messaging app that gets out of the way.
@@ -16,6 +16,8 @@ What you get:
 - Text, photos and voice notes
 - Typing indicators, online and last seen, delivery and read receipts
 - Groups with member management, unread counts, in-conversation search
+- Notifications when a message arrives, even with the app closed
+- Block someone and the conversation stops in both directions; report a person or a group and it is reviewed
 - A native Android app and a web app on the same backend
 - No ads, no tracking, no location access
 
@@ -36,5 +38,5 @@ https://sendit-u1c7.onrender.com/account-deletion
 ## Tags / keywords (optional, not a Play field)
 messenger, chat, messaging, voice notes, group chat
 
-## What is new (release notes for 2.1)
-First Play build. Real accounts, direct and group conversations, photos and voice notes, typing and presence, delivery and read receipts, in-conversation search.
+## What is new (release notes for 2.7)
+Messaging with notifications: a message reaches you even when SendIt is closed. You can now block someone, report a person or a group, edit your profile photo and details, change your password, and delete your account from inside the app.

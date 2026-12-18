@@ -1,21 +1,23 @@
 # SendIt handover
 
-Written 12 December 2026.
+Written 12 December 2026, updated 18 December 2026.
 
 ## Links
 
 - **Live web app:** https://sendit-u1c7.onrender.com
-- **Android APK:** https://github.com/KarimAbdelnasser/SendIt/releases/download/v2.0/SendIt-2.0.apk
-- **APK sha256:** `427bbc4c5b7df4d5a411448342edc9cd3f3208822e2995eeb6ae561d5af0b270` (3,040,467 bytes)
+- **Android APK (public, 2.0):** https://github.com/KarimAbdelnasser/SendIt/releases/download/v2.0/SendIt-2.0.apk
 - **Repo:** https://github.com/KarimAbdelnasser/SendIt
-- **Release page:** https://github.com/KarimAbdelnasser/SendIt/releases/tag/v2.0
+- **Newest build (2.7, not published):** `SendIt-2.7.apk` and `SendIt-2.7.aab`, built 18 December 2026,
+  signed with the same key as 2.5 (certificate SHA-256 `37ce38273052e94b23f48940b53b075115201e44edfac347bbe1d1b98bca282a`).
+  Hashes in `docs/play/release-notes.md`.
 
 ## What it is
 
 A real messaging product, not a demo. Two clients on one backend: a web app and a
 native Android app. Real accounts, conversations stored in MongoDB, photos and voice
 notes kept in GridFS, typing indicators, presence, delivery and read receipts, groups,
-unread counts, in-conversation search and people search.
+unread counts, in-conversation search and people search, blocking and reporting, and
+notifications on both clients.
 
 The 2023 version of the repo was a Socket.IO room demo with in-memory users and no
 stored messages; that code was removed in a commit that says so, and the 2023 history
@@ -33,34 +35,41 @@ is still in the repo underneath the rebuild.
   database (`server/verify-live.js`).
 - **Android**, compiled, signed release APK built, screens rendered from the real view
   tree by a Robolectric harness (`android/app/src/test/java/app/sendit/ShotsTest.java`).
+  The conversation menu is also driven by a test that opens it, checks the three actions
+  and completes a block against the stubbed API.
+- **Blocking and reporting**, two real browsers against the real server
+  (`server/verify-safety.js`): a report reaches the owner's queue with its reason and note,
+  a block empties the blocker's conversation list and closes sending in both directions,
+  and unblocking from the profile brings the thread back.
 
 ## What is not verified, or not done
 
-- **The Android app has not been run on a physical device or emulator.** There is no
-  KVM on the build machine, so the screens are rendered from the view tree and the
-  client's protocol code is exercised through the same API the web client uses, but the
-  app itself has not been driven. Installing the APK and sending one message is the
-  check that remains.
-- **Android push is not implemented.** Web push works over VAPID. Android needs Firebase
-  Cloud Messaging: a Firebase project, `google-services.json` in `android/app/`, the
-  Firebase SDK in the client, and a service-account key on the server so the send path
-  can call FCM HTTP v1. Until then the Android app shows a notification only while its
-  socket is connected.
-
-  Two attempts to create the Firebase project through Karim's Google account both went
-  through the whole wizard (name, terms accepted, Google Analytics terms accepted, Create
-  project enabled) and then left no project behind: `console.firebase.google.com/project/...`
-  answers "The project does not exist or you do not have permission". That is worth
-  checking from his own browser before trying again, because it looks like an account or
-  organization restriction rather than a mistake in the wizard. The rest of the push work
-  is small once a project exists.
-- **The app is not uploaded to Google Play.** That needs the $25 developer account.
-  Listing copy, privacy policy, icon, feature graphic and screenshots are ready in
-  `docs/play-listing.md` and `assets/`.
+- **The Android app has not been run on a physical device or emulator from this machine.**
+  There is no KVM on the build machine. The screens are rendered from the real view tree by
+  a Robolectric harness, the conversation menu is driven by a test that opens it and blocks
+  a person, and the client speaks the same API the web client is verified against. The
+  checks that remain are installing the APK, sending one message and seeing one
+  notification arrive with the app closed.
+- **Android push does not use Firebase Cloud Messaging.** Two attempts to create a Firebase
+  project through the account both went through the whole wizard and left no project
+  behind (`console.firebase.google.com/project/...` answers "The project does not exist or
+  you do not have permission"), which looks like an account restriction rather than a
+  mistake in the wizard. Instead the app keeps its socket open in a foreground service and
+  posts the notification itself. That works without any Google project and it survives a
+  restart; it shows one low-importance ongoing notification while the app is running, and
+  the system can still stop the service under memory pressure. Web push over VAPID is the
+  server-driven path and it is wired: a message to someone who is not connected is pushed.
+- **The server changes are not deployed.** The live site runs the last deployed build.
+  Deploys are manual, from the Render dashboard. Until a deploy, the live backend does not
+  have `/api/reports` or the block endpoints, so the new controls in the 2.7 app will fail
+  against it with a 404. The web client and the API in this repository are the current code.
+- **The app is not uploaded to Google Play.** That needs the $25 developer account. The
+  signed AAB, listing copy, data safety answers, privacy policy, icon, feature graphic and
+  five phone screenshots are ready in `docs/play/`.
 - **The database credential is broader than it should be.** The Render environment holds
   the cluster admin user because Atlas refused to create a scoped user
-  (`CMD_NOT_ALLOWED: createUser`). Rotate it to an `app_sendit` user with `readWrite` on
-  the `sendit` database when the Atlas console will cooperate.
+  (`CMD_NOT_ALLOWED: createUser`). Rotate it to an `app_sendit` user with `readWrite` on the
+  `sendit` database when the Atlas console will cooperate.
 
 ## Operational notes
 

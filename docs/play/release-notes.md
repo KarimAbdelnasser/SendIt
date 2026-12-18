@@ -1,8 +1,29 @@
-# Release 2.1 artifacts
+# Release 2.7 artifacts
 
-Built 12 December 2026 from `main`: versionCode 2, versionName 2.1, compileSdk 36, targetSdk 36, minSdk 24, signed with the release keystore.
+Built 18 December 2026 from the working tree at versionCode 8, versionName 2.7,
+compileSdk 36, targetSdk 36, minSdk 24, signed with the release keystore
+(certificate SHA-256 `37ce38273052e94b23f48940b53b075115201e44edfac347bbe1d1b98bca282a`,
+the same key that signed 2.5 and 2.6).
 
 | File | Size | SHA-256 |
 | --- | --- | --- |
-| `SendIt-2.1.aab` | 2,943,034 bytes | `5d55e03530494de8a63b0ddb208c72fd9f87d9061d2c156d0d0a05819575c7ee` |
-| `SendIt-2.1.apk` | 3,028,095 bytes | `d3b1703ec36749edfcf13f0c4aeb0a29ec2227808622db20c503666a24ff92f6` |
+| `SendIt-2.7.aab` | 2,967,150 bytes | `be5b90f3e8e91de4a4b486f09e78ba30cda595c7cffdb697c652045534ed8bcc` |
+| `SendIt-2.7.apk` | 3,053,643 bytes | `c3e9326422405df51d82241b67c1d8f28448c01d9637dd1c5dc783c5f77fd8a1` |
+
+Verified with the Android SDK tools: `aapt2 dump badging` reports
+`versionCode='8' versionName='2.7'`, targetSdk 36, minSdk 24; `apksigner verify --print-certs`
+reports the certificate above; `jarsigner -verify` reports the AAB as verified.
+
+Permissions in the build: INTERNET, RECORD_AUDIO, POST_NOTIFICATIONS, FOREGROUND_SERVICE,
+FOREGROUND_SERVICE_SPECIAL_USE, RECEIVE_BOOT_COMPLETED. No location, contacts, camera or
+advertising permission.
+
+What changed from 2.5: notifications that work with the app closed (a foreground service
+holding the message socket, because a Firebase project could not be created on the
+account), blocking and reporting, a conversation menu with in-conversation search, group
+creation from the new-message sheet, group info with rename and leave, and an account
+screen with profile photo, name, username, bio, password change and account deletion.
+
+Not verified here: the build has not been installed on a physical device or an emulator
+from this machine (no KVM). Screens are rendered from the real view tree and the menu is
+driven by a unit test; the install-and-send-one-message check remains.
