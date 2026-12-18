@@ -113,6 +113,26 @@ const shot = async (page, name) => {
   console.log('A conversations after unblock:', back);
   await shot(A, 'safety-after-unblock');
 
+  // Deleting the account has to say so before the sign-in screen appears.
+    if (!(await A.locator('#delete-account').isVisible().catch(() => false))) {
+    await A.locator('#modal-close').click().catch(() => {});
+    await A.waitForTimeout(300);
+    await A.click('#me-button');
+  }
+  await A.waitForSelector('#delete-account');
+  await A.click('#delete-account');
+  await A.waitForTimeout(900);
+  const deleteToast = await A.locator('#toast').innerText().catch(() => '');
+  console.log('delete account toast:', deleteToast.trim());
+  if (!/deleted/i.test(deleteToast)) throw new Error('no confirmation after deleting the account');
+  const stillThere = await fetch(`${base}/api/auth/login`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ identifier: 'amina', password: 'password123' }),
+  });
+  console.log('sign in after delete ->', stillThere.status);
+  await shot(A, 'safety-account-deleted');
+
   await browser.close();
   await mongod.stop();
   console.log('SAFETY OK');

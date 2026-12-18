@@ -800,8 +800,10 @@ el('me-button').addEventListener('click', () => {
       if (!confirm('Delete your account? Your messages are removed for everyone. This cannot be undone.')) return;
       try {
         await api('/api/users/me', { method: 'DELETE' });
+        // Say it before the sign-in screen takes over: a silent exit reads as a crash.
+        toast('Your account is deleted. Its conversations and messages are gone.');
         signOut();
-      } catch (err) { toast(err.message); }
+      } catch (err) { toast('Delete did not go through: ' + err.message); }
     });
   });
 });
