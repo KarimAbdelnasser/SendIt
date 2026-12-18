@@ -10,6 +10,7 @@ const conversationRoutes = require('./routes/conversations');
 const messageRoutes = require('./routes/messages');
 const mediaRoutes = require('./routes/media');
 const pushRoutes = require('./routes/push');
+const reportRoutes = require('./routes/reports');
 
 const app = express();
 const server = http.createServer(app);
@@ -36,6 +37,7 @@ app.use('/api/conversations', conversationRoutes.router);
 app.use('/api/messages', messageRoutes.router);
 app.use('/api/media', mediaRoutes);
 app.use('/api/push', pushRoutes.router);
+app.use('/api/reports', reportRoutes);
 
 app.use(express.static(path.join(__dirname, '..', 'public'), { extensions: ['html'] }));
 

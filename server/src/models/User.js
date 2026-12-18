@@ -16,6 +16,8 @@ const userSchema = new mongoose.Schema({
   avatarId: { type: mongoose.Schema.Types.ObjectId, default: null },
   lastSeenAt: { type: Date, default: Date.now },
   pushSubscriptions: { type: [pushSubSchema], default: [] },
+  // People this user has blocked. One-way: it stops direct messages from them.
+  blocked: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }],
   createdAt: { type: Date, default: Date.now },
 }, { toJSON: { virtuals: true } });
 

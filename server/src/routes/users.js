@@ -34,11 +34,38 @@ router.get('/search', requireAuth, async (req, res) => {
   const q = String(req.query.q || '').trim().toLowerCase();
   if (q.length < 2) return res.json({ users: [] });
   const rx = new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+  // A block hides both people from each other's search, the way Messenger does.
+  const hidden = (req.user.blocked || []).map((id) => id.toString());
+  const blockedMe = await User.find({ blocked: req.user._id }).select('_id');
+  for (const u of blockedMe) hidden.push(u._id.toString());
   const users = await User.find({
-    _id: { $ne: req.user._id },
+    _id: { $ne: req.user._id, $nin: hidden },
     $or: [{ username: rx }, { email: rx }, { displayName: rx }],
   }).limit(20);
   res.json({ users: users.map((u) => u.toPublic()) });
+});
+
+// Blocked people, newest block last. Declared before /:id so it is not read as an id.
+router.get('/blocked', requireAuth, async (req, res) => {
+  const users = await User.find({ _id: { $in: req.user.blocked || [] } });
+  res.json({ users: users.map((u) => u.toPublic()) });
+});
+
+router.post('/:id/block', requireAuth, async (req, res) => {
+  const id = req.params.id;
+  if (!mongoose.isValidObjectId(id)) return res.status(404).json({ error: 'not found' });
+  if (id === req.user._id.toString()) return res.status(400).json({ error: 'You cannot block yourself.' });
+  const target = await User.findById(id);
+  if (!target) return res.status(404).json({ error: 'That user does not exist.' });
+  await User.updateOne({ _id: req.user._id }, { $addToSet: { blocked: target._id } });
+  res.json({ ok: true, blocked: true, user: target.toPublic() });
+});
+
+router.delete('/:id/block', requireAuth, async (req, res) => {
+  const id = req.params.id;
+  if (!mongoose.isValidObjectId(id)) return res.status(404).json({ error: 'not found' });
+  await User.updateOne({ _id: req.user._id }, { $pull: { blocked: new mongoose.Types.ObjectId(id) } });
+  res.json({ ok: true, blocked: false });
 });
 
 router.get('/:id', requireAuth, async (req, res) => {

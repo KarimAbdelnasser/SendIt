@@ -38,13 +38,17 @@ router.post('/unsubscribe', requireAuth, async (req, res) => {
   res.json({ ok: true });
 });
 
+// Swappable so the smoke test can watch what would be sent without a push service.
+let send = (subscription, body) => webpush.sendNotification(subscription, body);
+function setSenderForTests(fn) { send = fn || ((subscription, body) => webpush.sendNotification(subscription, body)); }
+
 async function notifyUser(user, payload) {
   if (!enabled || !user || !user.pushSubscriptions || !user.pushSubscriptions.length) return;
   const body = JSON.stringify(payload);
   const stale = [];
   for (const sub of user.pushSubscriptions) {
     try {
-      await webpush.sendNotification({ endpoint: sub.endpoint, keys: sub.keys }, body);
+      await send({ endpoint: sub.endpoint, keys: sub.keys }, body);
     } catch (err) {
       if (err && (err.statusCode === 404 || err.statusCode === 410)) stale.push(sub.endpoint);
     }
@@ -57,4 +61,4 @@ async function notifyUser(user, payload) {
   }
 }
 
-module.exports = { router, notifyUser, pushEnabled: enabled };
+module.exports = { router, notifyUser, pushEnabled: enabled, setSenderForTests };

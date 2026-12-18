@@ -66,8 +66,16 @@ router.get('/', requireAuth, async (req, res) => {
   const convs = await Conversation.find({ 'members.user': req.user._id })
     .sort({ lastMessageAt: -1, createdAt: -1 })
     .limit(200);
+  // A blocked person's thread leaves your list. Their copy stays, with sending closed.
+  const blocked = new Set((req.user.blocked || []).map((id) => id.toString()));
   const out = [];
-  for (const conv of convs) out.push(await decorate(conv, req.user));
+  for (const conv of convs) {
+    if (conv.type === 'direct') {
+      const other = conv.members.find((m) => !m.user.equals(req.user._id));
+      if (other && blocked.has(other.user.toString())) continue;
+    }
+    out.push(await decorate(conv, req.user));
+  }
   res.json({ conversations: out });
 });
 
@@ -77,6 +85,12 @@ router.post('/direct', requireAuth, async (req, res) => {
   if (targetId === req.user._id.toString()) return res.status(400).json({ error: 'You cannot message yourself.' });
   const target = await User.findById(targetId);
   if (!target) return res.status(404).json({ error: 'That user does not exist.' });
+  if ((req.user.blocked || []).some((id) => id.equals(target._id))) {
+    return res.status(403).json({ error: 'You blocked this person. Unblock them in your profile first.' });
+  }
+  if ((target.blocked || []).some((id) => id.equals(req.user._id))) {
+    return res.status(403).json({ error: 'You can no longer message this person.' });
+  }
 
   const key = directKeyFor(req.user._id, target._id);
   let conv = await Conversation.findOne({ directKey: key });

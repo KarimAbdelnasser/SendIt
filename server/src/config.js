@@ -23,6 +23,8 @@ module.exports = {
   publicUrl,
   tokenTtl: '30d',
   maxUploadBytes: 15 * 1024 * 1024,
+  // The address that may read the report queue. Unset means the queue stays closed.
+  adminEmail: (process.env.SENDIT_ADMIN_EMAIL || '').trim().toLowerCase(),
   vapid: {
     publicKey: process.env.VAPID_PUBLIC_KEY || '',
     privateKey: process.env.VAPID_PRIVATE_KEY || '',
