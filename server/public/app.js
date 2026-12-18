@@ -9,6 +9,8 @@ const store = {
   socket: null,
   config: null,
   mediaToken: '',
+  blockedIds: new Set(),    // people you blocked: drives the Block/Unblock label
+  blockedUsers: [],
 };
 
 const el = (id) => document.getElementById(id);
@@ -176,6 +178,7 @@ async function beginSession({ token, user }) {
   showApp();
   connectSocket();
   await refreshConversations();
+  await loadBlocked();
   subscribeToPush();
 }
 
@@ -743,6 +746,7 @@ el('me-button').addEventListener('click', () => {
         <label>About<input id="profile-bio" value="${escapeHtml(store.me.bio || '')}" maxlength="200" /></label>
         <button class="primary" id="save-profile" type="button">Save profile</button>
       </div>
+      <div class="blocked-section" id="blocked-section"></div>
       <div class="form">
         <button class="ghost" id="enable-notifications" type="button">Enable notifications</button>
         <button class="ghost" id="change-password" type="button">Change password</button>
@@ -777,6 +781,7 @@ el('me-button').addEventListener('click', () => {
         el('modal').hidden = true;
       } catch (err) { toast(err.message); }
     });
+    renderBlockedSection(el('blocked-section'));
     el('enable-notifications').addEventListener('click', () => subscribeToPush(true));
     el('sign-out').addEventListener('click', () => { el('modal').hidden = true; signOut(); });
     el('change-password').addEventListener('click', async () => {
@@ -829,8 +834,123 @@ el('chat-info').addEventListener('click', () => {
         } catch (err) { toast(err.message); }
       });
     }
+
+    // Block and report sit with the person, where someone looks for them.
+    const other = conv.type === 'direct' ? conv.members.find((m) => m.id !== store.me.id) : null;
+    const safety = document.createElement('div');
+    safety.className = 'form';
+    safety.style.marginTop = '14px';
+    const isBlocked = other && store.blockedIds.has(other.id);
+    safety.innerHTML = `
+      ${other ? `<button class="ghost ${isBlocked ? '' : 'danger'}" id="block-person" type="button">${isBlocked ? 'Unblock' : 'Block'} ${escapeHtml(other.displayName)}</button>` : ''}
+      <button class="ghost" id="report-target" type="button">Report ${other ? escapeHtml(other.displayName) : 'this group'}</button>`;
+    body.appendChild(safety);
+    if (other) {
+      el('block-person').addEventListener('click', async () => {
+        if (!isBlocked && !confirm(`Block ${other.displayName}? They cannot message you, and the conversation leaves your list.`)) return;
+        try {
+          if (isBlocked) await api(`/api/users/${other.id}/block`, { method: 'DELETE' });
+          else await api(`/api/users/${other.id}/block`, { method: 'POST' });
+          await loadBlocked();
+          el('modal').hidden = true;
+          closeConversation();
+          await refreshConversations();
+          toast(isBlocked ? `Unblocked ${other.displayName}.` : `Blocked ${other.displayName}.`);
+        } catch (err) { toast(err.message); }
+      });
+    }
+    el('report-target').addEventListener('click', () => openReport(conv, other));
   });
 });
+
+/** Report a person or a conversation. The queue belongs to the address that runs the app. */
+function openReport(conv, other) {
+  const reasons = [
+    ['spam', 'Spam'],
+    ['harassment', 'Harassment'],
+    ['hate', 'Hate speech'],
+    ['nudity', 'Nudity or sexual content'],
+    ['violence', 'Violence'],
+    ['impersonation', 'Pretending to be someone'],
+    ['other', 'Something else'],
+  ];
+  openModal('Report', (body) => {
+    body.innerHTML = `
+      <p class="hint">A report goes to the person who runs SendIt and keeps this conversation as evidence. Blocking is separate and takes effect straight away.</p>
+      <div class="form">
+        <div class="chip-row" id="report-reasons">
+          ${reasons.map(([value, label], i) => `<button class="chip ${i === 0 ? 'on' : ''}" type="button" data-reason="${value}">${label}</button>`).join('')}
+        </div>
+        <label>Anything else (optional)<textarea id="report-note" rows="3" maxlength="500" placeholder="What happened?"></textarea></label>
+        <button class="primary" id="send-report" type="button">Send report</button>
+      </div>`;
+    let reason = reasons[0][0];
+    const row = el('report-reasons');
+    row.addEventListener('click', (ev) => {
+      const btn = ev.target.closest('button[data-reason]');
+      if (!btn) return;
+      reason = btn.dataset.reason;
+      for (const b of row.querySelectorAll('button')) b.classList.toggle('on', b === btn);
+    });
+    el('send-report').addEventListener('click', async () => {
+      try {
+        await api('/api/reports', {
+          method: 'POST',
+          body: {
+            conversationId: conv.id,
+            userId: other ? other.id : undefined,
+            reason,
+            note: el('report-note').value.trim(),
+          },
+        });
+        el('modal').hidden = true;
+        toast('Report sent. Thank you.');
+      } catch (err) { toast(err.message); }
+    });
+  });
+}
+
+function renderBlockedSection(host) {
+  if (!host) return;
+  const people = store.blockedUsers || [];
+  host.innerHTML = `<p class="hint" style="margin:0 0 2px">Blocked people</p>` +
+    (people.length ? '' : '<p class="hint">Nobody. Blocking someone stops them messaging you and hides the thread.</p>');
+  for (const u of people) {
+    const row = document.createElement('div');
+    row.className = 'blocked-row';
+    const av = document.createElement('span');
+    av.className = 'avatar';
+    applyAvatar(av, u.avatarUrl, u.displayName);
+    const who = document.createElement('div');
+    who.className = 'who';
+    who.innerHTML = `<strong>${escapeHtml(u.displayName)}</strong><small>@${escapeHtml(u.username)}</small>`;
+    const btn = document.createElement('button');
+    btn.className = 'ghost';
+    btn.type = 'button';
+    btn.textContent = 'Unblock';
+    btn.onclick = async () => {
+      try {
+        await api(`/api/users/${u.id}/block`, { method: 'DELETE' });
+        await loadBlocked();
+        renderBlockedSection(host);
+        await refreshConversations();
+        toast(`Unblocked ${u.displayName}.`);
+      } catch (err) { toast(err.message); }
+    };
+    row.append(av, who, btn);
+    host.appendChild(row);
+  }
+}
+
+async function loadBlocked() {
+  try {
+    const data = await api('/api/users/blocked');
+    store.blockedUsers = data.users || [];
+    store.blockedIds = new Set(store.blockedUsers.map((u) => u.id));
+  } catch (err) {
+    // Not knowing the list only means the sheet offers Block instead of Unblock.
+  }
+}
 
 /* -------------------------------------------------------------- notifications */
 async function subscribeToPush(explicit) {

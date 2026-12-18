@@ -559,3 +559,20 @@ body::after {
   .sidebar-head { padding: 16px 16px 10px; }
   .conversation-list { padding: 2px 8px 18px; }
 }
+
+/* --------------------------------------------------------------- safety */
+/* Blocking and reporting: one person, one conversation, one honest queue. */
+.form textarea {
+  background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--r-sm);
+  padding: 12px 13px; color: var(--ink); font-size: 16px; font-weight: 450;
+  resize: vertical; min-height: 84px; line-height: 1.5;
+}
+.form textarea::placeholder { color: var(--muted); }
+.form textarea:focus { border-color: var(--accent); box-shadow: var(--glow); }
+.chip.on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
+.hint { color: var(--muted); font-size: var(--fs-small); line-height: 1.55; margin: 0 0 6px; }
+.blocked-section { display: grid; gap: 2px; margin: 4px 0 14px; }
+.blocked-row { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-top: 1px solid var(--line); }
+.blocked-row .who { flex: 1; display: grid; }
+.blocked-row small { color: var(--muted); font-size: var(--fs-small); }
+.blocked-row .ghost { padding: 7px 13px; border-radius: 99px; background: transparent; }
