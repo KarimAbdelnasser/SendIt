@@ -14,8 +14,8 @@ Everything needed to publish, prepared but not submitted, nothing paid.
 ## Build artifacts
 Built from `android/` at versionCode 8, versionName 2.7, compileSdk and targetSdk 36 (Play's requirement for new apps), minSdk 24, signed with the release keystore.
 
-- AAB (the file Play wants): `SendIt-2.7.aab`, 2,967,656 bytes, sha256 `a92d0e5736687192eaa584d9f7858b634721dfdeb9d15ff27798b96f7d674b03`
-- APK (sideload build for testers): `SendIt-2.7.apk`, 3,054,131 bytes, sha256 `553246fcd8a61450fb337e6c93e13a57a3c0bd31ed4b594d6886211a931caf43`
+- AAB (the file Play wants): `SendIt-2.7.aab`, 2,968,544 bytes, sha256 `bce745fc67281a5a4f8fa33eb38e7abccfd8cd6ccc1ac6574f9421d23e6338ed`
+- APK (sideload build for testers): `SendIt-2.7.apk`, 3,055,035 bytes, sha256 `ddf3f1a4bd6ec4fae1bcad9fd4424c523f10604e207f0edf717acf31ade51094`
 - Both are handed over as files, not committed to the repo, so the repo stays free of binaries. `release-notes.md` holds the same facts.
 
 ## URLs the listing depends on

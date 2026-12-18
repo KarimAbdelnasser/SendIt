@@ -763,8 +763,14 @@ public class ChatActivity extends AppCompatActivity implements Realtime.Listener
                     final String problem = failure;
                     runOnUiThread(() -> {
                         if (problem == null) {
-                            Toast.makeText(this, "Blocked " + who + ".", Toast.LENGTH_SHORT).show();
-                            finish();
+                            // A toast on a finishing activity is dropped on some devices, which is
+                            // how a successful block came back looking like nothing happened.
+                            new AlertDialog.Builder(this)
+                                    .setTitle("Blocked " + who)
+                                    .setMessage("They cannot message you, and this conversation has left your list.")
+                                    .setPositiveButton("OK", (d2, w2) -> finish())
+                                    .setCancelable(false)
+                                    .show();
                         } else {
                             new AlertDialog.Builder(this)
                                     .setTitle("Block did not go through")

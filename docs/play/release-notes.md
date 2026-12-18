@@ -7,8 +7,8 @@ the same key that signed 2.5 and 2.6).
 
 | File | Size | SHA-256 |
 | --- | --- | --- |
-| `SendIt-2.7.aab` | 2,967,656 bytes | `a92d0e5736687192eaa584d9f7858b634721dfdeb9d15ff27798b96f7d674b03` |
-| `SendIt-2.7.apk` | 3,054,131 bytes | `553246fcd8a61450fb337e6c93e13a57a3c0bd31ed4b594d6886211a931caf43` |
+| `SendIt-2.7.aab` | 2,968,544 bytes | `bce745fc67281a5a4f8fa33eb38e7abccfd8cd6ccc1ac6574f9421d23e6338ed` |
+| `SendIt-2.7.apk` | 3,055,035 bytes | `ddf3f1a4bd6ec4fae1bcad9fd4424c523f10604e207f0edf717acf31ade51094` |
 
 Verified with the Android SDK tools: `aapt2 dump badging` reports
 `versionCode='8' versionName='2.7'`, targetSdk 36, minSdk 24; `apksigner verify --print-certs`
@@ -18,7 +18,9 @@ Permissions in the build: INTERNET, RECORD_AUDIO, POST_NOTIFICATIONS, FOREGROUND
 FOREGROUND_SERVICE_SPECIAL_USE, RECEIVE_BOOT_COMPLETED. No location, contacts, camera or
 advertising permission.
 
-A block is now checked against the server before the app says it worked: if the block
+A block, an unblock and a deleted account each say what happened in a dialog, because a
+toast on a closing screen is a message nobody sees. A block is checked against the server
+before the app says it worked: if the block
 did not land, the thread stays open and a dialog says so, because a block that silently
 fails leaves someone believing they are safe. A report gets a confirmation and appears
 afterwards in Your account, under Your reports.

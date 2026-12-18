@@ -373,8 +373,12 @@ public class AccountActivity extends AppCompatActivity {
                 try {
                     Api.get(this).unblock(id);
                     runOnUiThread(() -> {
-                        Toast.makeText(this, "Unblocked " + name + ".", Toast.LENGTH_SHORT).show();
                         loadBlocked();
+                        new AlertDialog.Builder(this)
+                                .setTitle("Unblocked " + name)
+                                .setMessage("They can message you again.")
+                                .setPositiveButton("OK", null)
+                                .show();
                     });
                 } catch (Exception e) {
                     runOnUiThread(() -> Toast.makeText(this, e.getMessage(), Toast.LENGTH_LONG).show());
@@ -402,9 +406,18 @@ public class AccountActivity extends AppCompatActivity {
                 .setPositiveButton("Delete", (d, w) -> new Thread(() -> {
                     try {
                         Api.get(this).deleteAccount();
-                        runOnUiThread(this::signOut);
+                        runOnUiThread(() -> new AlertDialog.Builder(this)
+                                .setTitle("Your account is deleted")
+                                .setMessage("The account, its conversations and their messages are gone. Nothing was kept.")
+                                .setPositiveButton("OK", (d2, w2) -> signOut())
+                                .setCancelable(false)
+                                .show());
                     } catch (Exception e) {
-                        runOnUiThread(() -> Toast.makeText(this, e.getMessage(), Toast.LENGTH_LONG).show());
+                        runOnUiThread(() -> new AlertDialog.Builder(this)
+                                .setTitle("Delete did not go through")
+                                .setMessage(e.getMessage() + " Your account is still there - try again.")
+                                .setPositiveButton("OK", null)
+                                .show());
                     }
                 }).start())
                 .show();

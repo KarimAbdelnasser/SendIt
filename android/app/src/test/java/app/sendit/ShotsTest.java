@@ -243,6 +243,16 @@ public class ShotsTest {
         Thread.sleep(400);
 
         assertTrue("block reached the API: " + calls, calls.contains("POST /api/users/u2/block"));
+
+        // The success case has to be as visible as the failure case: a dialog, not a toast
+        // on an activity that is already closing.
+        android.app.Dialog blocked = org.robolectric.shadows.ShadowDialog.getLatestDialog();
+        assertNotNull("a confirmation dialog is shown", blocked);
+        assertNotNull("it says who was blocked", byText(blocked.getWindow().getDecorView(), "Blocked Basel Nabil"));
+        assertFalse("the thread stays until the dialog is acknowledged", chat.get().isFinishing());
+        byText(blocked.getWindow().getDecorView(), "OK").performClick();
+        idle();
+        assertTrue("acknowledging closes the thread", chat.get().isFinishing());
         chat.pause().stop().destroy();
     }
 
@@ -334,5 +344,38 @@ public class ShotsTest {
         assertNotNull("the dialog says the block did not go through", title);
         assertFalse("the thread stays open", chat.get().isFinishing());
         chat.pause().stop().destroy();
+    }
+
+    /** Deleting the account has to say it happened, not drop to the sign-in screen in silence. */
+    @Test
+    public void deleteAccountConfirms() throws Exception {
+        new Session(org.robolectric.RuntimeEnvironment.getApplication())
+                .save("test-token", "u1", "Amina Fouad", "amina");
+        final java.util.List<String> calls = new java.util.ArrayList<>();
+        Api.setTransport((method, path, body) -> {
+            calls.add(method + " " + path);
+            return "{}";
+        });
+
+        ActivityController<AccountActivity> account = Robolectric.buildActivity(AccountActivity.class).setup();
+        Thread.sleep(400);
+
+        View delete = byText(account.get().getWindow().getDecorView(), "Delete my account");
+        assertNotNull(delete);
+        delete.performClick();
+        idle();
+        android.app.Dialog confirm = org.robolectric.shadows.ShadowDialog.getLatestDialog();
+        assertNotNull(confirm);
+        byText(confirm.getWindow().getDecorView(), "Delete").performClick();
+        idle();
+        Thread.sleep(500);
+        idle();
+
+        assertTrue("the delete reached the API: " + calls, calls.contains("DELETE /api/users/me"));
+        android.app.Dialog done = org.robolectric.shadows.ShadowDialog.getLatestDialog();
+        assertNotNull("a confirmation is shown", done);
+        assertNotNull("it says the account is deleted", byText(done.getWindow().getDecorView(), "Your account is deleted"));
+        assertFalse("the screen stays until it is acknowledged", account.get().isFinishing());
+        account.pause().stop().destroy();
     }
 }
