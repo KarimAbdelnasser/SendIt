@@ -746,15 +746,33 @@ public class ChatActivity extends AppCompatActivity implements Realtime.Listener
                 .setMessage("They cannot message you, and this conversation leaves your list. You can unblock them from your account.")
                 .setNegativeButton("Cancel", null)
                 .setPositiveButton("Block", (d, w) -> new Thread(() -> {
+                    String failure = null;
                     try {
                         Api.get(this).block(peerId);
-                        runOnUiThread(() -> {
+                        // The block is only real when the server says this person is on the list.
+                        JSONArray blocked = Api.get(this).blockedUsers();
+                        boolean landed = false;
+                        for (int i = 0; i < blocked.length(); i++) {
+                            JSONObject u = blocked.optJSONObject(i);
+                            if (u != null && peerId.equals(u.optString("id"))) landed = true;
+                        }
+                        if (!landed) failure = "The server did not record the block, so " + who + " can still message you.";
+                    } catch (Exception e) {
+                        failure = e.getMessage();
+                    }
+                    final String problem = failure;
+                    runOnUiThread(() -> {
+                        if (problem == null) {
                             Toast.makeText(this, "Blocked " + who + ".", Toast.LENGTH_SHORT).show();
                             finish();
-                        });
-                    } catch (Exception e) {
-                        runOnUiThread(() -> Toast.makeText(this, e.getMessage(), Toast.LENGTH_LONG).show());
-                    }
+                        } else {
+                            new AlertDialog.Builder(this)
+                                    .setTitle("Block did not go through")
+                                    .setMessage(problem + " Nothing changed - try again.")
+                                    .setPositiveButton("OK", null)
+                                    .show();
+                        }
+                    });
                 }).start())
                 .show();
     }
@@ -794,9 +812,17 @@ public class ChatActivity extends AppCompatActivity implements Realtime.Listener
         new Thread(() -> {
             try {
                 Api.get(this).report(group ? null : conversationId, group ? null : peerId, reason, note);
-                runOnUiThread(() -> Toast.makeText(this, "Report sent. Thank you.", Toast.LENGTH_SHORT).show());
+                runOnUiThread(() -> new AlertDialog.Builder(this)
+                        .setTitle("Report sent")
+                        .setMessage("Thank you. It is recorded, and you can see it any time in Your account, under Your reports.")
+                        .setPositiveButton("OK", null)
+                        .show());
             } catch (Exception e) {
-                runOnUiThread(() -> Toast.makeText(this, e.getMessage(), Toast.LENGTH_LONG).show());
+                runOnUiThread(() -> new AlertDialog.Builder(this)
+                        .setTitle("Report did not go through")
+                        .setMessage(e.getMessage() + " Nothing was recorded - try again.")
+                        .setPositiveButton("OK", null)
+                        .show());
             }
         }).start();
     }

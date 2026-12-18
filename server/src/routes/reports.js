@@ -54,6 +54,27 @@ router.post('/', requireAuth, async (req, res) => {
   res.status(201).json({ ok: true, reportId: report._id.toString() });
 });
 
+// What you sent, so a report is not a message into the dark.
+router.get('/mine', requireAuth, async (req, res) => {
+  const reports = await Report.find({ reporter: req.user._id })
+    .sort({ createdAt: -1 })
+    .limit(50)
+    .populate('reportedUser', 'displayName username');
+  res.json({
+    reports: reports.map((r) => ({
+      id: r._id.toString(),
+      reason: r.reason,
+      note: r.note,
+      status: r.status,
+      createdAt: r.createdAt,
+      reportedUser: r.reportedUser
+        ? { id: r.reportedUser._id.toString(), displayName: r.reportedUser.displayName, username: r.reportedUser.username }
+        : null,
+      conversationId: r.conversation ? r.conversation.toString() : null,
+    })),
+  });
+});
+
 // The owner's review queue. Only the address in SENDIT_ADMIN_EMAIL can read it.
 router.get('/', requireAuth, async (req, res) => {
   if (!config.adminEmail || req.user.email !== config.adminEmail) {

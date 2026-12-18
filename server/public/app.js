@@ -746,6 +746,7 @@ el('me-button').addEventListener('click', () => {
         <label>About<input id="profile-bio" value="${escapeHtml(store.me.bio || '')}" maxlength="200" /></label>
         <button class="primary" id="save-profile" type="button">Save profile</button>
       </div>
+      <div class="blocked-section" id="reports-section"></div>
       <div class="blocked-section" id="blocked-section"></div>
       <div class="form">
         <button class="ghost" id="enable-notifications" type="button">Enable notifications</button>
@@ -781,6 +782,7 @@ el('me-button').addEventListener('click', () => {
         el('modal').hidden = true;
       } catch (err) { toast(err.message); }
     });
+    renderReportsSection(el('reports-section'));
     renderBlockedSection(el('blocked-section'));
     el('enable-notifications').addEventListener('click', () => subscribeToPush(true));
     el('sign-out').addEventListener('click', () => { el('modal').hidden = true; signOut(); });
@@ -851,12 +853,21 @@ el('chat-info').addEventListener('click', () => {
         try {
           if (isBlocked) await api(`/api/users/${other.id}/block`, { method: 'DELETE' });
           else await api(`/api/users/${other.id}/block`, { method: 'POST' });
+          // A block that did not take effect is worse than no block: check it landed
+          // before the thread closes, and say so plainly when it did not.
           await loadBlocked();
+          const landed = isBlocked ? !store.blockedIds.has(other.id) : store.blockedIds.has(other.id);
+          if (!landed) {
+            toast(`That did not go through. ${other.displayName} is not ${isBlocked ? 'unblocked' : 'blocked'} - try again.`);
+            return;
+          }
           el('modal').hidden = true;
           closeConversation();
           await refreshConversations();
-          toast(isBlocked ? `Unblocked ${other.displayName}.` : `Blocked ${other.displayName}.`);
-        } catch (err) { toast(err.message); }
+          toast(isBlocked ? `Unblocked ${other.displayName}.` : `Blocked ${other.displayName}. They cannot message you.`);
+        } catch (err) {
+          toast(`That did not go through: ${err.message}`);
+        }
       });
     }
     el('report-target').addEventListener('click', () => openReport(conv, other));
@@ -904,7 +915,8 @@ function openReport(conv, other) {
           },
         });
         el('modal').hidden = true;
-        toast('Report sent. Thank you.');
+        store.myReports = null;
+        toast('Report sent. It is in your profile under Your reports.');
       } catch (err) { toast(err.message); }
     });
   });
@@ -938,6 +950,47 @@ function renderBlockedSection(host) {
       } catch (err) { toast(err.message); }
     };
     row.append(av, who, btn);
+    host.appendChild(row);
+  }
+}
+
+const REPORT_REASONS = {
+  spam: 'Spam',
+  harassment: 'Harassment',
+  hate: 'Hate speech',
+  nudity: 'Nudity or sexual content',
+  violence: 'Violence',
+  impersonation: 'Pretending to be someone',
+  other: 'Something else',
+};
+
+/** What you reported, so a report is visibly recorded rather than a message into the dark. */
+async function renderReportsSection(host) {
+  if (!host) return;
+  host.innerHTML = '<p class="hint" style="margin:0 0 2px">Your reports</p>';
+  let reports = store.myReports;
+  if (!reports) {
+    try {
+      const data = await api('/api/reports/mine');
+      reports = data.reports || [];
+      store.myReports = reports;
+    } catch (err) {
+      host.innerHTML += '<p class="hint">Could not load your reports just now.</p>';
+      return;
+    }
+  }
+  if (!reports.length) {
+    host.innerHTML += '<p class="hint">None. Reporting a person or a group from the contact sheet records it here.</p>';
+    return;
+  }
+  for (const r of reports) {
+    const row = document.createElement('div');
+    row.className = 'blocked-row';
+    const who = document.createElement('div');
+    who.className = 'who';
+    const name = r.reportedUser ? r.reportedUser.displayName : 'A conversation';
+    who.innerHTML = `<strong>${escapeHtml(name)}</strong><small>${escapeHtml(REPORT_REASONS[r.reason] || r.reason)} · ${new Date(r.createdAt).toLocaleDateString()} · ${escapeHtml(r.status)}</small>`;
+    row.appendChild(who);
     host.appendChild(row);
   }
 }

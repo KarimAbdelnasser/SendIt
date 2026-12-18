@@ -257,6 +257,11 @@ public final class Api {
         return send("DELETE", "/api/conversations/" + conversationId + "/members/" + userId, null);
     }
 
+    public JSONArray myReports() throws IOException {
+        JSONArray reports = get("/api/reports/mine").optJSONArray("reports");
+        return reports == null ? new JSONArray() : reports;
+    }
+
     public JSONArray searchInConversation(String conversationId, String q) throws IOException {
         JSONArray msgs = get("/api/conversations/" + conversationId + "/search?q=" + Uri.encode(q))
                 .optJSONArray("messages");

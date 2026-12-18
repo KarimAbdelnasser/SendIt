@@ -7,7 +7,7 @@ Written 12 December 2026, updated 18 December 2026.
 - **Live web app:** https://sendit-u1c7.onrender.com
 - **Android APK (public, 2.0):** https://github.com/KarimAbdelnasser/SendIt/releases/download/v2.0/SendIt-2.0.apk
 - **Repo:** https://github.com/KarimAbdelnasser/SendIt
-- **Newest build (2.7, not published):** `SendIt-2.7.apk` and `SendIt-2.7.aab`, built 18 December 2026,
+- **Newest build (2.7, not on Play):** `SendIt-2.7.apk` and `SendIt-2.7.aab`, built 18 December 2026,
   signed with the same key as 2.5 (certificate SHA-256 `37ce38273052e94b23f48940b53b075115201e44edfac347bbe1d1b98bca282a`).
   Hashes in `docs/play/release-notes.md`.
 
@@ -59,10 +59,10 @@ is still in the repo underneath the rebuild.
   restart; it shows one low-importance ongoing notification while the app is running, and
   the system can still stop the service under memory pressure. Web push over VAPID is the
   server-driven path and it is wired: a message to someone who is not connected is pushed.
-- **The server changes are not deployed.** The live site runs the last deployed build.
-  Deploys are manual, from the Render dashboard. Until a deploy, the live backend does not
-  have `/api/reports` or the block endpoints, so the new controls in the 2.7 app will fail
-  against it with a 404. The web client and the API in this repository are the current code.
+- **The server is deployed.** Pushes to `main` auto-deploy on Render. On 18 December the
+  live host was checked from outside: `/api/config` returns the VAPID public key,
+  `/api/reports` answers 401 instead of 404, and two real accounts proved block, unblock,
+  report and the closed review queue (`server/verify-live-safety.js`).
 - **The app is not uploaded to Google Play.** That needs the $25 developer account. The
   signed AAB, listing copy, data safety answers, privacy policy, icon, feature graphic and
   five phone screenshots are ready in `docs/play/`.

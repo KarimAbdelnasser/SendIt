@@ -107,6 +107,8 @@ async function main() {
   console.log('B reports A ->', report.status, Boolean(report.body.reportId));
   const dupe = await post('/api/reports', { conversationId: conv.body.conversation.id, reason: 'harassment' }, b.body.token);
   console.log('same report twice ->', dupe.status, dupe.body.duplicate);
+  const mine = await get('/api/reports/mine', b.body.token);
+  console.log('B sees their own report ->', mine.status, mine.body.reports.length, mine.body.reports[0] && mine.body.reports[0].reason, mine.body.reports[0] && mine.body.reports[0].reportedUser.username);
   const queueForB = await get('/api/reports', b.body.token);
   console.log('B reads the queue ->', queueForB.status);
   const queueForAdmin = await get('/api/reports', a.body.token);

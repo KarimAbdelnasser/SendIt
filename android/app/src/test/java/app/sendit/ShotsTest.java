@@ -24,6 +24,7 @@ import java.io.FileOutputStream;
 import java.io.InputStream;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
@@ -199,6 +200,9 @@ public class ShotsTest {
         Api.setTransport((method, path, body) -> {
             calls.add(method + " " + path);
             if (path.contains("/messages")) return fixture("messages.json");
+            if (path.equals("/api/users/blocked")) {
+                return "{\"users\":[{\"id\":\"u2\",\"username\":\"basel\",\"displayName\":\"Basel Nabil\"}]}";
+            }
             if (path.matches(".*/api/conversations/[^/?]+$")) {
                 String id = path.substring(path.lastIndexOf('/') + 1);
                 return "{\"conversation\":" + singleConversation(id) + "}";
@@ -283,6 +287,52 @@ public class ShotsTest {
         assertNotNull("group info opened", info);
         assertTrue("group info replaces the menu", info != menu);
         assertNotNull("group info lists the members", find(info.getWindow().getDecorView(), android.widget.EditText.class));
+        chat.pause().stop().destroy();
+    }
+
+    /**
+     * A block that silently fails is the worst outcome: the person believes they are safe
+     * and the other side can still write. The app has to say so and stay on the thread.
+     */
+    @Test
+    public void blockThatDoesNotLandSaysSo() throws Exception {
+        new Session(org.robolectric.RuntimeEnvironment.getApplication())
+                .save("test-token", "u1", "Amina Fouad", "amina");
+        Api.setTransport((method, path, body) -> {
+            if (path.contains("/messages")) return fixture("messages.json");
+            if (path.equals("/api/users/blocked")) return "{\"users\":[]}";
+            if (path.matches(".*/api/conversations/[^/?]+$")) {
+                String id = path.substring(path.lastIndexOf('/') + 1);
+                return "{\"conversation\":" + singleConversation(id) + "}";
+            }
+            if (path.startsWith("/api/conversations")) return fixture("conversations.json");
+            return "{}";
+        });
+
+        Intent intent = new Intent(org.robolectric.RuntimeEnvironment.getApplication(), ChatActivity.class);
+        intent.putExtra("conversationId", "c1");
+        intent.putExtra("title", "Basel Nabil");
+        ActivityController<ChatActivity> chat = Robolectric.buildActivity(ChatActivity.class, intent).setup();
+        Thread.sleep(400);
+
+        byDescription(chat.get().getWindow().getDecorView(), "Conversation options").performClick();
+        idle();
+        android.app.Dialog menu = org.robolectric.shadows.ShadowDialog.getLatestDialog();
+        android.widget.ListView list = find(menu.getWindow().getDecorView(), android.widget.ListView.class);
+        list.performItemClick(null, 1, 0);
+        idle();
+        android.app.Dialog confirm = org.robolectric.shadows.ShadowDialog.getLatestDialog();
+        byText(confirm.getWindow().getDecorView(), "Block").performClick();
+        idle();
+        Thread.sleep(600);
+        idle();
+
+        android.app.Dialog failure = org.robolectric.shadows.ShadowDialog.getLatestDialog();
+        assertNotNull("a failure dialog is shown", failure);
+        assertTrue("it is not the confirm dialog any more", failure != confirm);
+        View title = byText(failure.getWindow().getDecorView(), "Block did not go through");
+        assertNotNull("the dialog says the block did not go through", title);
+        assertFalse("the thread stays open", chat.get().isFinishing());
         chat.pause().stop().destroy();
     }
 }

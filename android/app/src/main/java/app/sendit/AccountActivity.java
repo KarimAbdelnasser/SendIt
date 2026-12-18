@@ -35,6 +35,7 @@ import java.io.InputStream;
 public class AccountActivity extends AppCompatActivity {
     private Session session;
     private LinearLayout blockedList;
+    private LinearLayout reportsList;
     private EditText nameField;
     private EditText usernameField;
     private EditText bioField;
@@ -59,6 +60,7 @@ public class AccountActivity extends AppCompatActivity {
             if (uri != null) uploadPhoto(uri);
         });
         loadBlocked();
+        loadReports();
         loadProfile();
     }
 
@@ -151,6 +153,11 @@ public class AccountActivity extends AppCompatActivity {
         TextView changePassword = action("Change password", false);
         changePassword.setOnClickListener(v -> changePassword(current, next));
         column.addView(changePassword);
+
+        column.addView(sectionLabel("Your reports"));
+        reportsList = new LinearLayout(this);
+        reportsList.setOrientation(LinearLayout.VERTICAL);
+        column.addView(reportsList);
 
         column.addView(sectionLabel("Blocked people"));
         blockedList = new LinearLayout(this);
@@ -279,6 +286,49 @@ public class AccountActivity extends AppCompatActivity {
                 runOnUiThread(() -> Toast.makeText(this, e.getMessage(), Toast.LENGTH_LONG).show());
             }
         }).start();
+    }
+
+    /** What this account reported, so a report is visibly recorded rather than a message into the dark. */
+    private void loadReports() {
+        new Thread(() -> {
+            try {
+                final JSONArray reports = Api.get(this).myReports();
+                runOnUiThread(() -> renderReports(reports));
+            } catch (Exception e) {
+                runOnUiThread(() -> renderReports(new JSONArray()));
+            }
+        }).start();
+    }
+
+    private void renderReports(JSONArray reports) {
+        if (reportsList == null) return;
+        reportsList.removeAllViews();
+        if (reports == null || reports.length() == 0) {
+            reportsList.addView(Ui.label(this, "None. Reporting a person or a group from the conversation menu records it here.", 12.5f, Theme.MUTED, false));
+            return;
+        }
+        for (int i = 0; i < reports.length(); i++) {
+            JSONObject r = reports.optJSONObject(i);
+            if (r == null) continue;
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.VERTICAL);
+            row.setPadding(0, Theme.dp(this, 8), 0, Theme.dp(this, 8));
+            JSONObject who = r.optJSONObject("reportedUser");
+            String name = who != null ? who.optString("displayName") : "A conversation";
+            row.addView(Ui.label(this, name, 14.5f, Theme.TEXT, true));
+            row.addView(Ui.label(this, reasonLabel(r.optString("reason")) + " - " + r.optString("status"), 12, Theme.MUTED, false));
+            reportsList.addView(row);
+        }
+    }
+
+    private static String reasonLabel(String reason) {
+        if ("spam".equals(reason)) return "Spam";
+        if ("harassment".equals(reason)) return "Harassment";
+        if ("hate".equals(reason)) return "Hate speech";
+        if ("nudity".equals(reason)) return "Nudity or sexual content";
+        if ("violence".equals(reason)) return "Violence";
+        if ("impersonation".equals(reason)) return "Pretending to be someone";
+        return "Something else";
     }
 
     private void loadBlocked() {

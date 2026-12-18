@@ -56,6 +56,12 @@ const reg = async (who) => {
   const queueAsUser = await fetch(`${base}/api/reports`, { headers: { authorization: `Bearer ${a.token}` } }).then((r) => r.status);
   console.log('report queue for a normal account ->', queueAsUser);
 
+  // Leave the live backend as it was: both throwaway accounts and their thread go away.
+  for (const acc of [a, b]) {
+    const r = await fetch(`${base}/api/users/me`, { method: 'DELETE', headers: { authorization: `Bearer ${acc.token}` } });
+    console.log(`cleanup ${acc.user.username} ->`, r.status);
+  }
+
   const ok = block.status === 200 && blockedSend.status === 403 && hidden && unblock.status === 200 && m2.status === 201 && report.status === 201 && dupe.body.duplicate === true && queueAsUser === 403;
   console.log(ok ? 'LIVE SAFETY OK' : 'LIVE SAFETY FAILED');
   process.exit(ok ? 0 : 1);

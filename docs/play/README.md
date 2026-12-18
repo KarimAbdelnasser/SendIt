@@ -14,8 +14,8 @@ Everything needed to publish, prepared but not submitted, nothing paid.
 ## Build artifacts
 Built from `android/` at versionCode 8, versionName 2.7, compileSdk and targetSdk 36 (Play's requirement for new apps), minSdk 24, signed with the release keystore.
 
-- AAB (the file Play wants): `SendIt-2.7.aab`, 2,967,150 bytes, sha256 `be5b90f3e8e91de4a4b486f09e78ba30cda595c7cffdb697c652045534ed8bcc`
-- APK (sideload build for testers): `SendIt-2.7.apk`, 3,053,643 bytes, sha256 `c3e9326422405df51d82241b67c1d8f28448c01d9637dd1c5dc783c5f77fd8a1`
+- AAB (the file Play wants): `SendIt-2.7.aab`, 2,967,656 bytes, sha256 `a92d0e5736687192eaa584d9f7858b634721dfdeb9d15ff27798b96f7d674b03`
+- APK (sideload build for testers): `SendIt-2.7.apk`, 3,054,131 bytes, sha256 `553246fcd8a61450fb337e6c93e13a57a3c0bd31ed4b594d6886211a931caf43`
 - Both are handed over as files, not committed to the repo, so the repo stays free of binaries. `release-notes.md` holds the same facts.
 
 ## URLs the listing depends on
@@ -25,4 +25,4 @@ Built from `android/` at versionCode 8, versionName 2.7, compileSdk and targetSd
 ## Not done, on purpose
 - Nothing was paid and nothing was submitted.
 - Account deletion is in the app (Your account, at the bottom) and on the web; the web page is a documented route plus an email request, not an automated form.
-- The server changes are not deployed yet: the live site runs the previous build, so blocking and reporting in the 2.7 app need a Render deploy first.
+- The server changes are deployed: the live site runs the block and report endpoints, verified from outside on 18 December.

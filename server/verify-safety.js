@@ -98,8 +98,13 @@ const shot = async (page, name) => {
 
   await A.click('#me-button');
   await A.waitForSelector('#blocked-section');
-  await A.waitForTimeout(700);
+  await A.waitForTimeout(900);
   await shot(A, 'safety-blocked-list');
+
+  // The report has to be visible afterwards, or it was a message into the dark.
+  const reportsText = await A.locator('#reports-section').innerText();
+  console.log('A profile reports section:', reportsText.replace(/\n/g, ' | ').slice(0, 120));
+  if (!/Harassment/i.test(reportsText)) throw new Error('the report is not visible in the profile');
 
   // Unblock from the profile puts the thread back.
   await A.locator('#blocked-section button.ghost').first().click();
