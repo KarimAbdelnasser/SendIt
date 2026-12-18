@@ -53,6 +53,8 @@ const reg = async (who) => {
   console.log('A reports B ->', report.status, Boolean(report.body.reportId));
   const dupe = await post('/api/reports', { conversationId: convId, reason: 'harassment' }, a.token);
   console.log('same report again ->', dupe.status, dupe.body.duplicate);
+  const mine = await fetch(`${base}/api/reports/mine`, { headers: { authorization: `Bearer ${a.token}` } }).then((r) => r.json());
+  console.log('reporter sees their own report ->', mine.reports.length, mine.reports[0] && mine.reports[0].reason, mine.reports[0] && mine.reports[0].status);
   const queueAsUser = await fetch(`${base}/api/reports`, { headers: { authorization: `Bearer ${a.token}` } }).then((r) => r.status);
   console.log('report queue for a normal account ->', queueAsUser);
 
@@ -62,7 +64,7 @@ const reg = async (who) => {
     console.log(`cleanup ${acc.user.username} ->`, r.status);
   }
 
-  const ok = block.status === 200 && blockedSend.status === 403 && hidden && unblock.status === 200 && m2.status === 201 && report.status === 201 && dupe.body.duplicate === true && queueAsUser === 403;
+  const ok = mine.reports.length === 1 && block.status === 200 && blockedSend.status === 403 && hidden && unblock.status === 200 && m2.status === 201 && report.status === 201 && dupe.body.duplicate === true && queueAsUser === 403;
   console.log(ok ? 'LIVE SAFETY OK' : 'LIVE SAFETY FAILED');
   process.exit(ok ? 0 : 1);
 })().catch((e) => { console.error('LIVE FAIL', e.message); process.exit(1); });
