@@ -71,6 +71,18 @@ is still in the repo underneath the rebuild.
   (`CMD_NOT_ALLOWED: createUser`). Rotate it to an `app_sendit` user with `readWrite` on the
   `sendit` database when the Atlas console will cooperate.
 
+## Data residue on the live database
+
+The device-test accounts (Mobile Check A, B and C) are still there on purpose: they are how
+a device run signs in, and the vault holds their logins. Everything else the test runs
+created has been deleted.
+
+Two reports filed during testing name a Mobile Check L account that no longer exists. A
+report outlives the account it names by design (see the privacy policy), and there is no
+delete path for a report, so those rows stay in the operator queue pointing at a deleted
+user. They are harmless; a future run should recognise them rather than treat them as a
+bug.
+
 ## Operational notes
 
 - **The free instance sleeps after 15 minutes without traffic and can take about a
